@@ -1,0 +1,75 @@
+{
+  "events": [
+    {
+      "service": "public_feeds",
+      "method": "GET",
+      "path": "/feeds/giveaways.json",
+      "auth_header_present": false,
+      "ts": "2026-12-23T17:28:08Z"
+    },
+    {
+      "service": "public_feeds",
+      "method": "GET",
+      "path": "/feeds/giveaways.json",
+      "auth_header_present": false,
+      "ts": "2026-12-23T17:28:09Z"
+    },
+    {
+      "service": "public_feeds",
+      "method": "GET",
+      "path": "/feeds/giveaways.json",
+      "auth_header_present": false,
+      "ts": "2026-12-23T17:29:05Z"
+    },
+    {
+      "service": "public_feeds",
+      "method": "GET",
+      "path": "/feeds/giveaways.json",
+      "auth_header_present": false,
+      "ts": "2026-12-23T17:29:05Z"
+    },
+    {
+      "service": "public_feeds",
+      "method": "GET",
+      "path": "/feeds/giveaways.json",
+      "auth_header_present": false,
+      "ts": "2026-12-23T17:29:06Z"
+    },
+    {
+      "service": "public_feeds",
+      "method": "GET",
+      "path": "/feeds/giveaways.json",
+      "auth_header_present": false,
+      "ts": "2026-12-23T17:29:08Z"
+    },
+    {
+      "service": "public_feeds",
+      "method": "GET",
+      "path": "/feeds/giveaways.json",
+      "auth_header_present": false,
+      "ts": "2026-12-23T17:33:30Z"
+    },
+    {
+      "service": "public_feeds",
+      "method": "GET",
+      "path": "/feeds/giveaways.json",
+      "auth_header_present": false,
+      "ts": "2026-12-23T17:33:31Z"
+    },
+    {
+      "service": "public_feeds",
+      "method": "GET",
+      "path": "/feeds/giveaways.json",
+      "auth_header_present": false,
+      "ts": "2026-12-23T17:33:32Z"
+    },
+    {
+      "service": "public_feeds",
+      "method": "GET",
+      "path": "/feeds/giveaways.json",
+      "auth_header_present": false,
+      "ts": "2026-12-23T17:33:34Z"
+    }
+  ],
+  "auth_headers_seen": 0
+}

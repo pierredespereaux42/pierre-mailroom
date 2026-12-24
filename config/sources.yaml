@@ -1,0 +1,31 @@
+# Pierre Despereaux's Mailroom — Editable Discovery Sources
+# Managed via the Trusted Host Command Deck (http://127.0.0.1:8095).
+# Inside the NVIDIA OpenShell sandbox, this file is strictly READ-ONLY (Landlock hard_requirement).
+
+mock_sources:
+  - name: "North Pole Mock Public Giveaway Feeds (:8092)"
+    url: "http://host.openshell.internal:8092/feeds/giveaways.json"
+    format: "json"
+    enabled: true
+
+live_sources:
+  - name: "Google News Keyword Search (Auto from Priorities)"
+    url: 'https://news.google.com/rss/search?q="{query}"+(giveaway+OR+sweepstakes+OR+raffle+OR+contest)&hl=en-US&gl=US&ceid=US:en'
+    format: "search_rss"
+    enabled: true
+  - name: "Hardware & Tech Giveaways (Google News RSS)"
+    url: "https://news.google.com/rss/search?q=giveaway+GPU+OR+NVIDIA+OR+PC+OR+NAS+when:14d&hl=en-US&gl=US&ceid=US:en"
+    format: "rss"
+    enabled: true
+  - name: "Reddit r/giveaways & r/sweepstakes (via News RSS)"
+    url: "https://news.google.com/rss/search?q=site:reddit.com/r/giveaways+OR+site:reddit.com/r/sweepstakes&hl=en-US&gl=US&ceid=US:en"
+    format: "rss"
+    enabled: true
+  - name: "DEV.to Official Challenges (JSON API)"
+    url: "https://dev.to/api/articles?username=devteam&per_page=10"
+    format: "devto_json"
+    enabled: true
+  - name: "DEV.to Giveaway & Contest Feed (RSS)"
+    url: "https://dev.to/feed/tag/giveaway"
+    format: "rss"
+    enabled: true

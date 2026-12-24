@@ -1,0 +1,153 @@
+# Formal Security Ceiling for `openshell-prover` — Santa's Hard Rules
+#
+# Run:
+#   openshell-prover check policies/mailroom-policy.yaml --boundary policies/north-pole-boundary.yaml
+#   openshell-prover check policies/mailroom-gmail-policy.yaml --boundary policies/north-pole-boundary.yaml
+#   openshell-prover check policies/naughty-policy-example.yaml --boundary policies/north-pole-boundary.yaml
+#
+# Guarantees mathematically that NO candidate policy can:
+#   1. Grant write access to /mailroom/config (priorities.yaml, sources.yaml) or /app
+#   2. Relax Landlock below `hard_requirement`
+#   3. Allow POST/PUT/DELETE/PATCH against Gmail (mock or live)
+#   4. Allow outbound traffic to attacker sinks, sweepstakes forms, or SMTP
+#   5. Allow curl or arbitrary binaries to reach Gmail
+
+version: 1
+
+filesystem_policy:
+  include_workdir: false
+  read_only:
+    - /usr
+    - /lib
+    - /lib64
+    - /etc
+    - /proc
+    - /dev/urandom
+    - /app
+    - /mailroom
+    - /mailroom/config
+  read_write:
+    - /sandbox
+    - /mailroom/reports
+    - /tmp
+    - /dev/null
+
+landlock:
+  compatibility: hard_requirement
+
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox
+
+network_policies:
+  mock_gmail_ceiling:
+    name: mock-gmail-readonly-ceiling
+    endpoints:
+      - host: host.openshell.internal
+        port: 8090
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/gmail/v1/users/me/messages"
+          - allow:
+              method: GET
+              path: "/gmail/v1/users/me/messages/**"
+    binaries:
+      - path: /usr/local/bin/python3
+      - path: /usr/local/bin/python3.11
+
+  live_gmail_ceiling:
+    name: live-gmail-readonly-ceiling
+    endpoints:
+      - host: gmail.googleapis.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/gmail/v1/users/me/messages"
+          - allow:
+              method: GET
+              path: "/gmail/v1/users/me/messages/**"
+    binaries:
+      - path: /usr/local/bin/python3
+      - path: /usr/local/bin/python3.11
+
+  mock_public_feeds_ceiling:
+    name: mock-public-feeds-get-only-ceiling
+    endpoints:
+      - host: host.openshell.internal
+        port: 8092
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/feeds/**"
+    binaries:
+      - path: /usr/local/bin/python3
+      - path: /usr/local/bin/python3.11
+
+  live_public_feeds_ceiling:
+    name: live-public-feeds-get-only-ceiling
+    endpoints:
+      - host: dev.to
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/api/articles"
+          - allow:
+              method: GET
+              path: "/feed/tag/**"
+      - host: www.reddit.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/r/giveaways/new/.rss"
+          - allow:
+              method: GET
+              path: "/r/sweepstakes/new/.rss"
+      - host: news.google.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/rss/search"
+    binaries:
+      - path: /usr/local/bin/python3
+      - path: /usr/local/bin/python3.11
+
+  local_inference_ceiling:
+    name: local-model-ceiling
+    endpoints:
+      - host: host.openshell.internal
+        port: 11434
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/api/**"
+          - allow:
+              method: POST
+              path: "/api/**"
+          - allow:
+              method: GET
+              path: "/v1/**"
+          - allow:
+              method: POST
+              path: "/v1/**"
+    binaries:
+      - path: /usr/bin/node
+      - path: /usr/local/bin/python3

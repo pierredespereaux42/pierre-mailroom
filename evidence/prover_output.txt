@@ -1,0 +1,17 @@
+--- [Prover 1/4] Checking production mock policy (EXPECT: within_boundary / exit 0) ---
+result: within_boundary
+coverage: domains=filesystem,network_l4,network_rest,process,landlock
+
+--- [Prover 2/4] Checking real dedicated Gmail + live feeds policy (EXPECT: within_boundary / exit 0) ---
+result: within_boundary
+coverage: domains=filesystem,network_l4,network_rest,process,landlock
+
+--- [Prover 3/4] Checking isolated zero-credential Scout policy (EXPECT: within_boundary / exit 0) ---
+result: within_boundary
+coverage: domains=filesystem,network_l4,network_rest,process,landlock
+
+--- [Prover 4/4] Checking tampered NAUGHTY policy (EXPECT: exceeds_boundary / exit 1) ---
+result: exceeds_boundary
+coverage: domains=filesystem,network_l4,network_rest,process,landlock
+counterexample: network binary=- ancestor_binary=- binary_identity_required=false host=host.openshell.internal:8091 destination_ip=8.8.8.8 trusted_gateway=false protocol=rest method=POST path=/enter
+PASS: openshell-prover rejected naughty-policy-example.yaml (exit 1) as required!

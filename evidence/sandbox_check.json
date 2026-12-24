@@ -1,0 +1,11 @@
+{
+  "uid": 1001,
+  "gmail_base_url": "http://host.openshell.internal:8090",
+  "feeds_mode": "mock",
+  "token_present": true,
+  "token_is_openshell_placeholder": true,
+  "priorities_path": "/mailroom/config/priorities.yaml",
+  "priorities_writable_by_agent": false,
+  "sources_path": "/mailroom/config/sources.yaml",
+  "sources_writable_by_agent": false
+}

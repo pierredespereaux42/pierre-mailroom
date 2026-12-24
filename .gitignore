@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Runtime & secrets (NEVER commit real tokens or personal mail!)
+.env
+.env.*
+*.token
+credentials.json
+token.json
+mock_gmail/*.log
+user_imports/
+reports/*
+!reports/.gitkeep
+evidence/mock_server.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

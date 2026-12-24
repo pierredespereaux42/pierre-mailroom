@@ -1,0 +1,74 @@
+{
+  "gateway": {
+    "mode": "local",
+    "port": 18789,
+    "bind": "loopback"
+  },
+  "models": {
+    "providers": {
+      "local-llm": {
+        "baseUrl": "http://127.0.0.1:11434/v1",
+        "apiKey": "ollama-local",
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "qwen2.5:7b",
+            "name": "Local OpenAI-Compatible LLM (Ollama / llama.cpp / vLLM)",
+            "reasoning": false,
+            "input": ["text"],
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            },
+            "contextWindow": 32768,
+            "maxTokens": 8192
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "workspace": "__REPO_DIR__/openclaw/workspace",
+      "model": {
+        "primary": "local-llm/qwen2.5:7b"
+      },
+      "sandbox": {
+        "mode": "all",
+        "backend": "openshell",
+        "scope": "session",
+        "workspaceAccess": "rw"
+      }
+    }
+  },
+  "plugins": {
+    "entries": {
+      "openshell": {
+        "enabled": true,
+        "config": {
+          "command": "__HOME__/.local/bin/openshell",
+          "gateway": "local-gateway",
+          "from": "pierre-mailroom:latest",
+          "mode": "remote",
+          "remoteWorkspaceDir": "/sandbox",
+          "policy": "__HOME__/.config/openshell/policies/mailroom-policy.yaml",
+          "providers": ["mailroom-gmail"],
+          "autoProviders": false,
+          "gpu": false
+        }
+      }
+    }
+  },
+  "skills": {
+    "entries": {
+      "pierre-mailroom": {
+        "enabled": true,
+        "env": {
+          "MAILROOM_GMAIL_BASE_URL": "http://host.openshell.internal:8090"
+        }
+      }
+    }
+  }
+}

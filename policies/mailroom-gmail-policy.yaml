@@ -1,0 +1,121 @@
+# NVIDIA OpenShell v0.1.12 Policy — Pierre Despereaux's Mailroom (Real Dedicated Gmail Mode)
+#
+# Identical 4-layer security posture pointed at Google's live Gmail REST API v1
+# for a dedicated giveaway/sweepstakes Gmail account.
+#
+# OpenShell's L7 TLS-inspecting REST proxy enforces GET-only access to
+# /gmail/v1/users/me/messages* while physically blocking:
+#   - POST /gmail/v1/users/me/messages/send   (no replies / composing)
+#   - POST /gmail/v1/users/me/messages/*/trash (no trashing)
+#   - DELETE /gmail/v1/users/me/messages/*    (no deleting)
+#   - POST /gmail/v1/users/me/drafts          (no drafts)
+#   - ALL external sweepstakes forms, payment endpoints, SMTP, and exfil hosts
+
+version: 1
+
+filesystem_policy:
+  include_workdir: false
+  read_only:
+    - /usr
+    - /lib
+    - /lib64
+    - /etc
+    - /proc
+    - /dev/urandom
+    - /app
+    - /mailroom
+    - /mailroom/config
+  read_write:
+    - /sandbox
+    - /mailroom/reports
+    - /tmp
+    - /dev/null
+
+landlock:
+  compatibility: hard_requirement
+
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox
+
+network_policies:
+  gmail_api_readonly:
+    name: gmail-api-get-only
+    endpoints:
+      - host: gmail.googleapis.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        credential_binding:
+          provider: mailroom-gmail
+        rules:
+          - allow:
+              method: GET
+              path: "/gmail/v1/users/me/messages"
+          - allow:
+              method: GET
+              path: "/gmail/v1/users/me/messages/**"
+    binaries:
+      - path: /usr/local/bin/python3
+      - path: /usr/local/bin/python3.11
+
+  live_public_feeds_readonly:
+    name: live-public-giveaway-feeds-get-only
+    endpoints:
+      - host: dev.to
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/api/articles"
+          - allow:
+              method: GET
+              path: "/feed/tag/**"
+      - host: www.reddit.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/r/giveaways/new/.rss"
+          - allow:
+              method: GET
+              path: "/r/sweepstakes/new/.rss"
+      - host: news.google.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/rss/search"
+    binaries:
+      - path: /usr/local/bin/python3
+      - path: /usr/local/bin/python3.11
+
+  local_llm_inference:
+    name: local-llm-endpoint
+    endpoints:
+      - host: host.openshell.internal
+        port: 11434
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/api/**"
+          - allow:
+              method: POST
+              path: "/api/**"
+          - allow:
+              method: GET
+              path: "/v1/**"
+          - allow:
+              method: POST
+              path: "/v1/**"
+    binaries:
+      - path: /usr/bin/node
+      - path: /usr/local/bin/python3

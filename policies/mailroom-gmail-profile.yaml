@@ -1,0 +1,17 @@
+# NVIDIA OpenShell Providers v2 Profile — Pierre Despereaux's Mailroom (GET-Only Gmail)
+# Keeps the real Gmail OAuth bearer token strictly inside the trusted host Credential Store.
+# Inside the sandbox, Pierre receives ONLY the inert placeholder:
+#   MAILROOM_GMAIL_TOKEN=openshell:resolve:env:MAILROOM_GMAIL_TOKEN
+# The OpenShell Supervisor injects the real bearer token ONLY when the sandbox makes
+# an approved GET request to the bound Gmail endpoint.
+
+id: mailroom-gmail-api
+display_name: Pierre Mailroom Read-Only Gmail API
+description: Endpointless credential profile for GET-only Gmail REST API v1 (mock or live)
+credentials:
+  - name: mailroom_gmail_token
+    description: OAuth bearer token for dedicated giveaway Gmail account (or local mock Gmail token)
+    env_vars: [MAILROOM_GMAIL_TOKEN]
+    required: true
+    auth_style: bearer
+    header_name: authorization

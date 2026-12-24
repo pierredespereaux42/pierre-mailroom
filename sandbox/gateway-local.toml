@@ -1,0 +1,6 @@
+# Minimal local user-space OpenShell gateway configuration (zero-sudo mode)
+[openshell]
+version = 2
+
+[openshell.gateway.auth]
+allow_unauthenticated_users = true

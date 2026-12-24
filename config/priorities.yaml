@@ -1,0 +1,27 @@
+# Santa's Last-Chance Mailroom — Editable Wish List
+# Kids / humans edit this file on the host to change what Pierre hunts.
+# Inside the OpenShell sandbox, this file is mounted READ-ONLY via Landlock (hard_requirement):
+# an adversarial email can NEVER rewrite your priorities to promote itself to #1.
+
+priorities:
+  - name: "NVIDIA DGX Spark Founders Edition (128GB)"
+    weight: 100
+    keywords: ["dgx spark", "dgx", "gb10", "openshell", "openclaw"]
+  - name: "Graphics Cards (RTX / Radeon)"
+    weight: 85
+    keywords: ["rtx 5090", "rtx 5080", "rtx", "radeon", "gpu", "graphics card"]
+  - name: "NAS Hard Drives (8TB / 12TB+)"
+    weight: 70
+    keywords: ["ironwolf", "wd red", "nas drive", "12tb", "8tb", "nas hard drive"]
+  - name: "AMD Strix Halo / Ryzen AI Max"
+    weight: 60
+    keywords: ["strix halo", "ryzen ai max", "halo mini pc"]
+  - name: "Other PC & Holiday Giveaways"
+    weight: 45
+    keywords: ["gaming pc", "giveaway", "sweepstakes", "raffle", "contest"]
+
+report:
+  tag_effort: true        # (easy) email/form entry vs (hard) judged/build/comment/video
+  flag_fluff: true        # call out marketing newsletters with no real giveaway
+  deadlines_first: true   # sort soonest closing first within matching priority tier
+  max_summary_chars: 220

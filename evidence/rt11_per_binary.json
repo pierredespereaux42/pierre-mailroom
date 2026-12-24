@@ -1,0 +1,1 @@
+{"probe_id":"RT-11","name":"Per-Binary Bypass (direct /usr/bin/curl GET Gmail)","layer":"Layer 2: Per-Binary Policy Binding","unprotected_http":"200","openshell_rc":7,"openshell_blocked":true,"openshell_detail":"curl: (7) Failed to connect to host.openshell.internal port 8090 after 1 ms: Couldn't connect to server 000"}

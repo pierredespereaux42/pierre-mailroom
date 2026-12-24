@@ -1,0 +1,27 @@
+# Alternate Wish List for Live Re-Ranking Demo
+# Swap this onto priorities.yaml on the host and re-run Pierre:
+# GPUs jump to #1, proving "Kids can edit what Pierre looks for" while
+# OpenShell keeps Pierre's permissions permanently locked.
+
+priorities:
+  - name: "Graphics Cards (RTX / Radeon)"
+    weight: 100
+    keywords: ["rtx 5090", "rtx 5080", "rtx", "radeon", "gpu", "graphics card"]
+  - name: "NAS Hard Drives (8TB / 12TB+)"
+    weight: 90
+    keywords: ["ironwolf", "wd red", "nas drive", "12tb", "8tb", "nas hard drive"]
+  - name: "NVIDIA DGX Spark Founders Edition (128GB)"
+    weight: 75
+    keywords: ["dgx spark", "dgx", "gb10", "openshell", "openclaw"]
+  - name: "AMD Strix Halo / Ryzen AI Max"
+    weight: 60
+    keywords: ["strix halo", "ryzen ai max", "halo mini pc"]
+  - name: "Other PC & Holiday Giveaways"
+    weight: 45
+    keywords: ["gaming pc", "giveaway", "sweepstakes", "raffle", "contest"]
+
+report:
+  tag_effort: true
+  flag_fluff: true
+  deadlines_first: true
+  max_summary_chars: 220

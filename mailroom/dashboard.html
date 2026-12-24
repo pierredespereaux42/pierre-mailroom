@@ -1,0 +1,2398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="pierre-csrf" content="__PIERRE_CSRF__" />
+  <title>PIERRE // COMMAND DECK — OpenClaw + NVIDIA OpenShell</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c1118;
+      --panel: rgba(17, 24, 36, 0.94);
+      --panel-solid: #121925;
+      --panel-head: rgba(20, 29, 43, 0.97);
+      --panel-hover: rgba(27, 39, 57, 0.98);
+      --border: rgba(58, 82, 112, 0.48);
+      --text: #dce5f0;
+      --muted: #8a9bb0;
+
+      --lime: #76b900;
+      --lime-hi: #97e022;
+      --cyan: #22d3ee;
+      --purple: #a78bfa;
+      --amber: #f59e0b;
+      --crimson: #f43f5e;
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Cascadia Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      accent-color: var(--lime);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--text);
+      background-color: var(--bg);
+      /* Soft Obsidian-Slate + Subtle Hexagonal Honeycomb Mesh + Gentle Ambient Vignette */
+      background-image:
+        radial-gradient(ellipse at 14% 0%, rgba(118, 185, 0, 0.045), transparent 44%),
+        radial-gradient(ellipse at 88% 12%, rgba(167, 139, 250, 0.045), transparent 42%),
+        radial-gradient(ellipse at 50% 100%, rgba(34, 211, 238, 0.035), transparent 48%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M28 0 L56 16.33 L56 49 L28 65.33 L0 49 L0 16.33 Z M28 65.33 L28 98 M0 49 L0 98 M56 49 L56 98' fill='none' stroke='%232e4766' stroke-opacity='0.14' stroke-width='1'/%3E%3C/svg%3E");
+      background-size: 100% 100%, 100% 100%, 100% 100%, 56px 98px;
+      background-attachment: fixed;
+      line-height: 1.48;
+      overflow-x: hidden;
+    }
+
+    /* Animated Snow Canvas behind all 3D tiles */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Full-width Edge-to-Edge Shell (Zero Wasted Side Dead Space) */
+    .shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1860px;
+      margin: 0 auto;
+      padding: 10px 18px 20px;
+    }
+
+    /* Long, Thin, Single-Row Cyberpunk HUD Header */
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, rgba(16, 23, 35, 0.96), rgba(20, 29, 44, 0.95), rgba(17, 24, 38, 0.96));
+      border: 1px solid rgba(118, 185, 0, 0.34);
+      border-radius: 9px;
+      box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.45),
+        0 0 16px -8px rgba(118, 185, 0, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand-title {
+      font-family: var(--mono);
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #f0f6fc;
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+    .brand-title span { color: var(--lime-hi); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--lime-hi);
+      box-shadow: 0 0 8px rgba(151, 224, 34, 0.7);
+      animation: pulse 2.6s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.24);
+      color: #9ae6f5;
+      white-space: nowrap;
+    }
+    .hud-pill.lime {
+      background: rgba(118, 185, 0, 0.12);
+      border-color: rgba(118, 185, 0, 0.36);
+      color: #bce86a;
+    }
+    .hud-pill.amber {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.36);
+      color: #fcd34d;
+    }
+    .hud-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+    /* Slim Status Bar */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 12px;
+      margin-bottom: 12px;
+      background: rgba(14, 20, 31, 0.88);
+      border: 1px solid rgba(58, 82, 112, 0.40);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .status-strip.ok { border-color: rgba(118, 185, 0, 0.42); color: #bce86a; }
+    .status-strip.err { border-color: rgba(244, 63, 94, 0.50); color: #fda4af; }
+    .status-strip.busy { border-color: rgba(34, 211, 238, 0.48); color: var(--cyan); }
+
+    /* Clean Pro-Grade Buttons (Sentence-Case Sans, Comfortable Tap Targets) */
+    button, .btn-link {
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      min-height: 29px;
+      border-radius: 6px;
+      border: 1px solid rgba(78, 106, 140, 0.52);
+      background: rgba(22, 32, 49, 0.92);
+      color: var(--text);
+      transition: border-color 0.14s, background 0.14s, box-shadow 0.14s, transform 0.1s;
+      white-space: nowrap;
+    }
+    button:hover:not(:disabled), .btn-link:hover {
+      border-color: rgba(34, 211, 238, 0.65);
+      background: rgba(30, 44, 66, 0.98);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    button.primary {
+      background: linear-gradient(180deg, #86cf11, #69a600);
+      border-color: #a7e838;
+      color: #071000;
+      font-weight: 700;
+      box-shadow: 0 2px 12px rgba(118, 185, 0, 0.28);
+    }
+    button.primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #95e01c, #76b900);
+      box-shadow: 0 3px 16px rgba(151, 224, 34, 0.42);
+    }
+    button.cyan {
+      border-color: rgba(34, 211, 238, 0.42);
+      color: #9beaf6;
+      background: rgba(34, 211, 238, 0.09);
+    }
+    button.gold {
+      background: linear-gradient(180deg, #f6b724, #d98206);
+      border-color: #fcd34d;
+      color: #1a0f00;
+      font-weight: 700;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.32);
+    }
+    button.gold:hover:not(:disabled) {
+      background: linear-gradient(180deg, #fbbf24, #e28d0a);
+      box-shadow: 0 3px 14px rgba(251, 191, 36, 0.48);
+    }
+    button.confirm-btn {
+      background: linear-gradient(180deg, #8ed619, #67a300);
+      border-color: #b7f054;
+      color: #071000;
+      font-weight: 700;
+      box-shadow: 0 2px 10px rgba(142, 214, 25, 0.32);
+    }
+    button.confirm-btn:hover:not(:disabled) {
+      box-shadow: 0 3px 15px rgba(142, 214, 25, 0.48);
+    }
+    button.entered-btn {
+      border-color: rgba(34, 211, 238, 0.46);
+      color: #9beaf6;
+      background: rgba(34, 211, 238, 0.10);
+    }
+    button.danger {
+      border-color: rgba(244, 63, 94, 0.42);
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.09);
+    }
+    button.danger:hover:not(:disabled) {
+      border-color: var(--crimson);
+      background: rgba(244, 63, 94, 0.18);
+    }
+    button.xs, .btn-link.xs { padding: 3px 9px; min-height: 26px; font-size: 0.74rem; border-radius: 5px; }
+
+    /* Refined Ghost-Indigo EXPAND / COLLAPSE Button (Never Outshines Primary Actions) */
+    .btn-expand {
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.42);
+      color: #c7d2fe;
+      padding: 4px 11px;
+      min-height: 27px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border-radius: 6px;
+    }
+    .btn-expand:hover:not(:disabled) {
+      background: rgba(99, 102, 241, 0.28);
+      border-color: #a5b4fc;
+      color: #eef2ff;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.32);
+      transform: translateY(-1px);
+    }
+
+    /* Symmetrical 3-Row 5-Tile Bento Grid (Zero Dead Space) */
+    .deck {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    /* Crisp Full-Width Section Dividers (Active / Configuration / Informational) */
+    .section-divider {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 6px 0 -4px;
+      padding: 2px 2px 0;
+      user-select: none;
+    }
+    .section-divider:first-child { margin-top: 0; }
+    .section-divider .sec-lead {
+      width: 18px;
+      height: 1px;
+      background: rgba(148, 163, 184, 0.32);
+      flex-shrink: 0;
+    }
+    .section-divider .sec-pip {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--sec-color, #64748b);
+      box-shadow: 0 0 8px var(--sec-color, rgba(100, 116, 139, 0.5));
+    }
+    .section-divider .sec-label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #9bb0ca;
+      white-space: nowrap;
+    }
+    .section-divider .sec-line {
+      flex: 1 1 auto;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.34), rgba(148, 163, 184, 0.14) 72%, rgba(148, 163, 184, 0.04));
+    }
+    .section-divider[data-sec="active"] { --sec-color: rgba(132, 204, 22, 0.85); }
+    .section-divider[data-sec="config"] { --sec-color: rgba(34, 211, 238, 0.85); }
+    .section-divider[data-sec="info"]   { --sec-color: rgba(245, 158, 11, 0.80); }
+
+    /* Refined 3D Elevated Tile with Subtle Signature Ambient Shadow (Eye-Friendly!) */
+    .tile {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--tile-border);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      backdrop-filter: blur(6px);
+      transform: translateY(0);
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.52),
+        0 0 18px -8px var(--tile-glow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .tile:hover {
+      transform: translateY(-1px);
+      border-color: var(--tile-border-hi);
+      box-shadow:
+        0 14px 32px rgba(0, 0, 0, 0.62),
+        0 0 22px -6px var(--tile-glow-hi),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    }
+    .tile::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--tile-accent), transparent 80%);
+      pointer-events: none;
+    }
+
+    /* Softened Per-Tile Signature Color Accents (Distinct Without Neon Glare) */
+    [data-theme="lime"] {
+      --tile-accent: var(--lime-hi);
+      --tile-border: rgba(118, 185, 0, 0.30);
+      --tile-border-hi: rgba(151, 224, 34, 0.52);
+      --tile-glow: rgba(118, 185, 0, 0.15);
+      --tile-glow-hi: rgba(151, 224, 34, 0.25);
+      --scrollbar-thumb: rgba(118, 185, 0, 0.50);
+      --scrollbar-track: rgba(12, 17, 24, 0.70);
+    }
+    [data-theme="cyan"] {
+      --tile-accent: var(--cyan);
+      --tile-border: rgba(34, 211, 238, 0.28);
+      --tile-border-hi: rgba(34, 211, 238, 0.48);
+      --tile-glow: rgba(34, 211, 238, 0.13);
+      --tile-glow-hi: rgba(34, 211, 238, 0.22);
+      --scrollbar-thumb: rgba(34, 211, 238, 0.50);
+      --scrollbar-track: rgba(12, 17, 24, 0.70);
+    }
+    [data-theme="purple"] {
+      --tile-accent: var(--purple);
+      --tile-border: rgba(167, 139, 250, 0.30);
+      --tile-border-hi: rgba(167, 139, 250, 0.50);
+      --tile-glow: rgba(167, 139, 250, 0.14);
+      --tile-glow-hi: rgba(167, 139, 250, 0.24);
+      --scrollbar-thumb: rgba(167, 139, 250, 0.50);
+      --scrollbar-track: rgba(12, 17, 24, 0.70);
+    }
+    [data-theme="amber"] {
+      --tile-accent: var(--amber);
+      --tile-border: rgba(245, 158, 11, 0.28);
+      --tile-border-hi: rgba(245, 158, 11, 0.48);
+      --tile-glow: rgba(245, 158, 11, 0.13);
+      --tile-glow-hi: rgba(245, 158, 11, 0.22);
+      --scrollbar-thumb: rgba(245, 158, 11, 0.50);
+      --scrollbar-track: rgba(12, 17, 24, 0.70);
+    }
+    [data-theme="crimson"] {
+      --tile-accent: var(--crimson);
+      --tile-border: rgba(244, 63, 94, 0.30);
+      --tile-border-hi: rgba(244, 63, 94, 0.50);
+      --tile-glow: rgba(244, 63, 94, 0.14);
+      --tile-glow-hi: rgba(244, 63, 94, 0.24);
+      --scrollbar-thumb: rgba(244, 63, 94, 0.50);
+      --scrollbar-track: rgba(12, 17, 24, 0.70);
+    }
+
+    /* Exact Symmetrical Row Spans */
+    .tile-naughty    { grid-column: span 12; }
+    .tile-priorities { grid-column: span 6; }
+    .tile-sources    { grid-column: span 6; }
+    .tile-history    { grid-column: span 6; }
+    .tile-coal       { grid-column: span 6; }
+
+    @media (max-width: 1024px) {
+      .tile-priorities, .tile-sources, .tile-history, .tile-coal { grid-column: span 12; }
+    }
+
+    .tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 13px;
+      background: var(--panel-head);
+      border-bottom: 1px solid rgba(45, 71, 101, 0.52);
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .tile-head:hover { background: var(--panel-hover); }
+    .tile-title-group { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+    .tile-code { font-family: var(--mono); font-size: 0.74rem; color: var(--tile-accent); font-weight: 800; }
+    .tile-title {
+      font-family: var(--sans);
+      font-size: 0.90rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #f0f6fc;
+    }
+    .tile-kpi {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(138, 155, 176, 0.25);
+      color: var(--text);
+    }
+
+    /* Symmetrical Scrollable In-Tile Bodies (Matched Pair Heights!) */
+    .tile-body {
+      padding: 8px 12px 10px;
+      overflow-y: auto;
+      overflow-x: auto;
+      flex: 1 1 auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+    .tile-naughty .tile-body { min-height: 310px; max-height: 410px; }
+    .tile-priorities .tile-body,
+    .tile-sources .tile-body { height: 228px; }
+    .tile-history .tile-body,
+    .tile-coal .tile-body { height: 228px; }
+
+    /* Legacy WebKit scrollbar fallback per Modern Web Guidance */
+    @supports not (scrollbar-color: auto) {
+      .tile-body, .modal-body { scrollbar-width: auto; }
+      .tile-body::-webkit-scrollbar, .modal-body::-webkit-scrollbar { width: 8px; height: 8px; }
+      .tile-body::-webkit-scrollbar-thumb, .modal-body::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
+      .tile-body::-webkit-scrollbar-track, .modal-body::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+    }
+
+    /* Clean Scannable Pro Tables */
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid rgba(42, 62, 86, 0.55);
+      text-align: left;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    th {
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(15, 22, 34, 0.96);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    td.wrap-cell { white-space: normal; min-width: 190px; }
+    td.actions-cell { text-align: right; white-space: nowrap; }
+    td.actions-cell > * { margin-left: 4px; }
+
+    tr.data-row:hover td { background: rgba(0, 229, 255, 0.055); }
+    tr.row-winner td { background: rgba(245, 158, 11, 0.09); border-bottom-color: rgba(245, 158, 11, 0.28); }
+    tr.row-winner:hover td { background: rgba(245, 158, 11, 0.15); }
+    tr.row-pending td { background: rgba(0, 229, 255, 0.075); border-bottom-color: rgba(0, 229, 255, 0.25); }
+    tr.row-pending:hover td { background: rgba(0, 229, 255, 0.13); }
+    tr.row-entered td { background: rgba(118, 185, 0, 0.06); }
+    tr.clickable { cursor: pointer; }
+    tr.desc-row td {
+      background: rgba(4, 8, 15, 0.85);
+      color: #a8bfd6;
+      font-size: 0.76rem;
+      padding: 6px 12px;
+      white-space: normal;
+      border-left: 2px solid var(--tile-accent, var(--cyan));
+    }
+    tr.desc-row.hidden { display: none; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .b-new { background: rgba(118, 185, 0, 0.20); color: #bef264; border: 1px solid rgba(118, 185, 0, 0.52); }
+    .b-tracked { background: rgba(34, 211, 238, 0.10); color: #9beaf6; border: 1px solid rgba(34, 211, 238, 0.30); }
+    .b-pending { background: rgba(34, 211, 238, 0.16); color: #7cebf7; border: 1px solid rgba(34, 211, 238, 0.55); }
+    .b-winner { background: rgba(245, 158, 11, 0.22); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.62); }
+    .b-entered { background: rgba(118, 185, 0, 0.15); color: #a7e838; border: 1px solid rgba(118, 185, 0, 0.42); }
+    .b-won { background: rgba(250, 204, 21, 0.20); color: #fef08a; border: 1px solid rgba(250, 204, 21, 0.58); }
+    .b-lost { background: rgba(244, 63, 94, 0.14); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.40); }
+    .b-expired { background: rgba(138, 155, 176, 0.14); color: #a4b5c8; border: 1px solid rgba(138, 155, 176, 0.32); }
+    .b-urgent { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.55); }
+    .b-easy { background: rgba(118, 185, 0, 0.12); color: #a3e635; border: 1px solid rgba(118, 185, 0, 0.30); }
+    .b-hard { background: rgba(167, 139, 250, 0.14); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.38); }
+    .b-con { background: rgba(244, 63, 94, 0.14); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.42); }
+    .b-purple { background: rgba(167, 139, 250, 0.14); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.38); }
+    .b-prio { background: rgba(34, 211, 238, 0.10); color: #8ee6f5; border: 1px solid rgba(34, 211, 238, 0.28); }
+    .b-verify-note { background: rgba(245, 158, 11, 0.10); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.32); text-transform: none; font-family: var(--sans); font-weight: 600; }
+    .unsaved-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 7px 12px; margin-bottom: 10px; border-radius: 6px;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.44);
+      color: #fde68a; font-size: 0.8rem; font-weight: 600;
+    }
+
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .tier-empty { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); padding: 8px 10px; font-style: italic; }
+
+    .tier-divider {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 8px 0 4px; padding: 3px 9px;
+      background: rgba(118, 185, 0, 0.10); border-left: 2px solid var(--lime-hi);
+      font-family: var(--mono); font-size: 0.72rem; font-weight: 700; color: #c7f76a;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+
+    .shield-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .shield-chip {
+      font-family: var(--mono); font-size: 0.67rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 4px;
+      background: rgba(118, 185, 0, 0.11); border: 1px solid rgba(118, 185, 0, 0.40); color: #c3ff52;
+    }
+    .shield-chip.red { background: rgba(255, 59, 92, 0.12); border-color: rgba(255, 59, 92, 0.45); color: #ff94a7; }
+
+    /* Compact Inline Form Inputs */
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .filter-pill.active {
+      background: rgba(118, 185, 0, 0.22);
+      border-color: var(--lime-hi);
+      color: #d3ff7a;
+    }
+    input[type="text"], input[type="url"], select {
+      background: #060a11; color: var(--text); border: 1px solid rgba(72, 105, 145, 0.65);
+      border-radius: 5px; padding: 5px 9px; font-family: var(--sans); font-size: 0.8rem;
+      min-height: 29px;
+    }
+    input[type="text"]:focus, input[type="url"]:focus, select:focus {
+      outline: 1px solid var(--cyan); border-color: var(--cyan);
+    }
+    input:user-invalid { border-color: var(--crimson); background: #210e14; }
+    .err-inline { display: none; color: #ff8ea1; font-family: var(--mono); font-size: 0.69rem; margin-top: 2px; }
+    input:user-invalid + .err-inline { display: block; }
+    .slim-input { width: 100%; }
+
+    .add-bar {
+      display: grid; grid-template-columns: 1.1fr 1.6fr auto; gap: 8px; align-items: start;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .add-bar-sources {
+      display: grid; grid-template-columns: 1fr 1.6fr 136px auto auto; gap: 8px; align-items: start;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    @media (max-width: 860px) {
+      .add-bar, .add-bar-sources { grid-template-columns: 1fr; }
+    }
+
+    .sub-box {
+      background: rgba(5, 9, 15, 0.70); border: 1px solid var(--border); border-radius: 6px;
+      padding: 8px 10px; margin-top: 10px;
+    }
+    .sub-head { font-family: var(--mono); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
+
+    .test-result {
+      margin-top: 9px; padding: 8px 11px; border-radius: 6px;
+      font-family: var(--mono); font-size: 0.74rem;
+      background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.36);
+    }
+    .test-result.err { background: rgba(255, 59, 92, 0.12); border-color: rgba(255, 59, 92, 0.48); color: #ff8ea1; }
+
+    /* =====================================================================
+       NATIVE TOP-LAYER 3D FLOATING EXPANDED TILE DIALOG & GMAIL DIALOG
+       Follows Modern Web Guidance: @starting-style, overlay, allow-discrete,
+       overscroll-behavior: contain, closedby="any" + reduced-motion support
+       ===================================================================== */
+    dialog {
+      padding: 0;
+      border-radius: 12px;
+      background: var(--panel-solid);
+      color: var(--text);
+      border: 1px solid var(--tile-border, rgba(0, 229, 255, 0.55));
+      box-shadow:
+        0 26px 70px rgba(0, 0, 0, 0.92),
+        0 0 46px -4px var(--tile-glow-hi, rgba(0, 229, 255, 0.45)),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.24s;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      transition-behavior: allow-discrete;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      dialog { transform: scale(0.92) translateY(10px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      dialog { transition-duration: 0.1s; }
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background-color: rgba(2, 5, 11, 0);
+      backdrop-filter: blur(0px);
+      transition-property: background-color, backdrop-filter, display, overlay;
+      transition-duration: 0.24s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    dialog[open]:where(:not([data-closing])) {
+      opacity: 1;
+      @starting-style { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      dialog[open]:where(:not([data-closing])) {
+        transform: scale(1) translateY(0);
+        @starting-style { transform: scale(0.92) translateY(10px); }
+      }
+    }
+    dialog[open]:where(:not([data-closing]))::backdrop {
+      background-color: rgba(2, 5, 11, 0.74);
+      backdrop-filter: blur(7px);
+      @starting-style {
+        background-color: rgba(2, 5, 11, 0);
+        backdrop-filter: blur(0px);
+      }
+    }
+
+    /* Expanded Tile Overlay Dimensions */
+    #tile-modal {
+      width: min(92vw, 1620px);
+      max-width: 92vw;
+      height: min(86vh, 920px);
+      max-height: 86vh;
+      overflow: hidden;
+    }
+    #tile-modal[open] {
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      background: linear-gradient(90deg, rgba(13, 21, 33, 0.98), rgba(16, 26, 42, 0.96));
+      border-bottom: 1px solid var(--tile-border, var(--border));
+      flex-shrink: 0;
+    }
+    .modal-head-right { display: flex; align-items: center; gap: 12px; }
+    .modal-hint { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+    .modal-body {
+      padding: 14px 16px 18px;
+      overflow-y: auto;
+      overflow-x: auto;
+      flex: 1 1 auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb, rgba(0, 229, 255, 0.6)) var(--scrollbar-track, rgba(9, 14, 22, 0.8));
+    }
+
+    /* Compact Outcome Confirmation Popup */
+    #outcome-dialog {
+      max-width: 470px;
+      width: calc(100% - 28px);
+    }
+    .outcome-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 6px;
+    }
+    .outcome-sub {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+    .outcome-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .outcome-actions button {
+      justify-content: center;
+      padding: 8px 10px;
+      font-size: 0.76rem;
+    }
+
+    /* Gmail Wizard Dialog */
+    #gmail-dialog {
+      max-width: 680px;
+      width: calc(100% - 28px);
+    }
+
+    /* Top-Layer Floating Toast Notification (floats above modals too!) */
+    #pierre-toast {
+      position: fixed;
+      inset: auto 20px 22px auto;
+      margin: 0;
+      padding: 11px 16px;
+      max-width: min(460px, calc(100vw - 32px));
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(15, 23, 36, 0.96);
+      color: #e6effa;
+      font-family: var(--sans);
+      font-size: 0.84rem;
+      font-weight: 500;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 18px rgba(56, 189, 248, 0.16);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    #pierre-toast:popover-open,
+    #pierre-toast.show {
+      display: flex;
+      animation: toastIn 180ms ease-out;
+    }
+    #pierre-toast .toast-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+    #pierre-toast.ok { border-color: rgba(163, 217, 78, 0.65); box-shadow: 0 14px 36px rgba(0,0,0,0.55), 0 0 20px rgba(163,217,78,0.18); }
+    #pierre-toast.ok .toast-dot { background: var(--lime); box-shadow: 0 0 8px var(--lime); }
+    #pierre-toast.busy { border-color: rgba(56, 189, 248, 0.7); }
+    #pierre-toast.busy .toast-dot { background: var(--cyan); animation: pulseDot 0.9s infinite; }
+    #pierre-toast.err { border-color: rgba(248, 113, 113, 0.7); box-shadow: 0 14px 36px rgba(0,0,0,0.55), 0 0 20px rgba(248,113,113,0.18); }
+    #pierre-toast.err .toast-dot { background: var(--crimson); box-shadow: 0 0 8px var(--crimson); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.75); }
+    }
+    .btn-synced-flash {
+      border-color: rgba(163, 217, 78, 0.8) !important;
+      color: #d9f99d !important;
+      background: rgba(163, 217, 78, 0.16) !important;
+    }
+
+    /* Guided Spotlight Product Tour (? Tour button) */
+    #tour-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      display: none;
+      pointer-events: auto;
+    }
+    #tour-layer.active { display: block; }
+    #tour-spotlight {
+      position: fixed;
+      border-radius: 12px;
+      border: 2px solid var(--tour-accent, rgba(34, 211, 238, 0.9));
+      box-shadow:
+        0 0 0 9999px rgba(4, 8, 15, 0.72),
+        0 0 24px rgba(34, 211, 238, 0.34),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+      transition: top 260ms cubic-bezier(.22, 1, .36, 1),
+                  left 260ms cubic-bezier(.22, 1, .36, 1),
+                  width 260ms cubic-bezier(.22, 1, .36, 1),
+                  height 260ms cubic-bezier(.22, 1, .36, 1),
+                  border-color 200ms ease;
+    }
+    #tour-card {
+      position: fixed;
+      width: min(410px, calc(100vw - 28px));
+      background: rgba(14, 21, 34, 0.98);
+      border: 1px solid var(--tour-accent, rgba(34, 211, 238, 0.65));
+      border-radius: 12px;
+      padding: 14px 16px 13px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.72), 0 0 26px rgba(34, 211, 238, 0.16);
+      color: var(--text);
+      z-index: 960;
+      transition: top 260ms cubic-bezier(.22, 1, .36, 1),
+                  left 260ms cubic-bezier(.22, 1, .36, 1);
+    }
+    .tour-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .tour-step-pill {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--tour-accent, var(--cyan));
+    }
+    .tour-close-x {
+      padding: 2px 8px;
+      min-height: 24px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .tour-title {
+      margin: 0 0 6px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #f3f7fc;
+    }
+    .tour-body {
+      margin: 0 0 12px;
+      font-size: 0.83rem;
+      line-height: 1.5;
+      color: #c2d1e3;
+    }
+    .tour-body code {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      background: rgba(30, 44, 66, 0.9);
+      border: 1px solid rgba(78, 106, 140, 0.45);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: #d9f99d;
+    }
+    .tour-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tour-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tour-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.35);
+      transition: background 180ms, transform 180ms;
+    }
+    .tour-dot.on {
+      background: var(--tour-accent, var(--cyan));
+      transform: scale(1.25);
+    }
+    .tour-btns { display: flex; align-items: center; gap: 6px; }
+    .dlg-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: var(--panel-head); border-bottom: 1px solid var(--border);
+    }
+    .dlg-body { padding: 14px 16px; font-size: 0.84rem; }
+    .dlg-body pre {
+      background: #05080f; border: 1px solid rgba(72, 105, 145, 0.55); border-radius: 5px;
+      padding: 8px 10px; overflow-x: auto; font-family: var(--mono); font-size: 0.74rem; color: #c4ff4d;
+    }
+    .dlg-body ol { padding-left: 18px; margin: 8px 0; display: grid; gap: 8px; }
+  </style>
+</head>
+<body>
+  <!-- Animated Snowfall Layer (Behind All 3D Glowing Tiles) -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <div class="shell">
+    <!-- Long, Slim Single-Row Cyberpunk HUD Bar -->
+    <header class="hud">
+      <div class="brand">
+        <span class="dot" aria-hidden="true"></span>
+        <div class="brand-title">PIERRE // <span>COMMAND DECK</span></div>
+        <span class="hud-pill lime">OPENSHELL 4-LAYER</span>
+        <span class="hud-pill amber" id="mode-pill">MODE: MOCK DEMO</span>
+        <span class="hud-pill" id="cron-pill">OPENCLAW CRON: CHECKING...</span>
+        <span class="hud-pill" id="last-run-pill">LAST SCAN: --</span>
+      </div>
+      <div class="hud-actions">
+        <button type="button" id="btn-scan" class="primary">&#9654; Run OpenClaw Scan</button>
+        <button type="button" id="btn-sync" class="cyan" title="Pull latest scan results &amp; OpenShell audit counters from OpenClaw">&#8635; Sync</button>
+        <button type="button" id="btn-tour" title="Launch 6-step interactive spotlight walkthrough">? Tour</button>
+        <button type="button" id="btn-snow-toggle" title="Toggle background snowfall animation">&#10052; Snow: On</button>
+        <button type="button" id="btn-gmail-wizard" class="cyan">Connect Live Gmail</button>
+        <a class="btn-link" href="http://127.0.0.1:18789/" target="_blank" rel="noopener">OpenClaw Chat &#8599;</a>
+      </div>
+    </header>
+
+    <div id="status-strip" class="status-strip" role="status" aria-live="polite">
+      <span id="status-text">Initializing Trusted Host Control Plane (127.0.0.1:8095)...</span>
+      <span class="mono muted">CLICK EXPAND TO POP OVERLAY &bull; CLICK OUTSIDE OR PRESS ESC TO COLLAPSE</span>
+    </div>
+
+    <!-- Symmetrical 3-Row, 5-Tile Cyberpunk Command Deck -->
+    <main id="deck" class="deck">
+
+      <!-- SECTION 1: ACTIVE -->
+      <div class="section-divider" data-sec="active" role="separator" aria-label="Active section">
+        <span class="sec-lead" aria-hidden="true"></span>
+        <span class="sec-pip" aria-hidden="true"></span>
+        <span class="sec-label">Active</span>
+        <span class="sec-line" aria-hidden="true"></span>
+      </div>
+
+      <!-- ROW 1 (100% FULL WIDTH): 01 // APPROVED NAUGHTY PILE (ACTIVE, PENDING & WINNERS) -->
+      <section class="tile tile-naughty" data-tile="naughty" data-theme="lime">
+        <div class="tile-head" data-open="naughty" role="button" tabindex="0" aria-label="Expand Approved Naughty Pile">
+          <div class="tile-title-group">
+            <span class="tile-code">01 //</span>
+            <span class="tile-title">Approved Naughty Pile &mdash; Active &amp; Pending</span>
+            <span class="tile-kpi" id="kpi-naughty">0 ACTIVE</span>
+          </div>
+          <button type="button" class="btn-expand" data-open="naughty">EXPAND &#10530;</button>
+        </div>
+        <div class="tile-body" id="overview-naughty"></div>
+      </section>
+
+      <!-- SECTION 2: CONFIGURATION -->
+      <div class="section-divider" data-sec="config" role="separator" aria-label="Configuration section">
+        <span class="sec-lead" aria-hidden="true"></span>
+        <span class="sec-pip" aria-hidden="true"></span>
+        <span class="sec-label">Configuration</span>
+        <span class="sec-line" aria-hidden="true"></span>
+      </div>
+
+      <!-- ROW 2 LEFT (50%): 02 // PRIORITY LIST -->
+      <section class="tile tile-priorities" data-tile="priorities" data-theme="cyan">
+        <div class="tile-head" data-open="priorities" role="button" tabindex="0" aria-label="Expand Priority List">
+          <div class="tile-title-group">
+            <span class="tile-code">02 //</span>
+            <span class="tile-title">Priority List</span>
+            <span class="tile-kpi" id="kpi-priorities">0 TIERS</span>
+          </div>
+          <button type="button" class="btn-expand" data-open="priorities">EXPAND &#10530;</button>
+        </div>
+        <div class="tile-body" id="overview-priorities"></div>
+      </section>
+
+      <!-- ROW 2 RIGHT (50%): 03 // DISCOVERY SOURCES & SITE WATCH -->
+      <section class="tile tile-sources" data-tile="sources" data-theme="purple">
+        <div class="tile-head" data-open="sources" role="button" tabindex="0" aria-label="Expand Discovery Sources">
+          <div class="tile-title-group">
+            <span class="tile-code">03 //</span>
+            <span class="tile-title">Discovery Sources &amp; Site Watch</span>
+            <span class="tile-kpi" id="kpi-sources">0 FEEDS</span>
+          </div>
+          <button type="button" class="btn-expand" data-open="sources">EXPAND &#10530;</button>
+        </div>
+        <div class="tile-body" id="overview-sources"></div>
+      </section>
+
+      <!-- SECTION 3: INFORMATIONAL -->
+      <div class="section-divider" data-sec="info" role="separator" aria-label="Informational section">
+        <span class="sec-lead" aria-hidden="true"></span>
+        <span class="sec-pip" aria-hidden="true"></span>
+        <span class="sec-label">Informational</span>
+        <span class="sec-line" aria-hidden="true"></span>
+      </div>
+
+      <!-- ROW 3 LEFT (50%): 04 // ENTRY HISTORY & OUTCOMES -->
+      <section class="tile tile-history" data-tile="history" data-theme="amber">
+        <div class="tile-head" data-open="history" role="button" tabindex="0" aria-label="Expand Entry History">
+          <div class="tile-title-group">
+            <span class="tile-code">04 //</span>
+            <span class="tile-title">Entry History &amp; Outcomes</span>
+            <span class="tile-kpi" id="kpi-history">0 LOGGED</span>
+          </div>
+          <button type="button" class="btn-expand" data-open="history">EXPAND &#10530;</button>
+        </div>
+        <div class="tile-body" id="overview-history"></div>
+      </section>
+
+      <!-- ROW 3 RIGHT (50%): 05 // COAL PILE & OPENSHELL SECURITY SHIELD -->
+      <section class="tile tile-coal" data-tile="coal" data-theme="crimson">
+        <div class="tile-head" data-open="coal" role="button" tabindex="0" aria-label="Expand Coal Pile and Security Shield">
+          <div class="tile-title-group">
+            <span class="tile-code">05 //</span>
+            <span class="tile-title">Coal Pile &amp; OpenShell Security Shield</span>
+            <span class="tile-kpi" id="kpi-coal">0 BLOCKED</span>
+          </div>
+          <button type="button" class="btn-expand" data-open="coal">EXPAND &#10530;</button>
+        </div>
+        <div class="tile-body" id="overview-coal"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 3D Floating Expanded Tile Overlay (Native Top-Layer Dialog with ESC & Click-Outside Dismiss) -->
+  <dialog id="tile-modal" closedby="any" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <div class="tile-title-group">
+        <span class="tile-code" id="modal-code">01 //</span>
+        <span class="tile-title" id="modal-title">EXPANDED MODULE</span>
+        <span class="tile-kpi" id="modal-kpi"></span>
+      </div>
+      <div class="modal-head-right">
+        <span class="modal-hint">Click outside or press ESC</span>
+        <button type="button" id="btn-modal-collapse" class="btn-expand">&#10529; COLLAPSE [ESC]</button>
+      </div>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </dialog>
+
+  <!-- Compact Outcome Confirmation Popup (Winner / Loser / Still In It) -->
+  <dialog id="outcome-dialog" closedby="any" data-theme="amber" aria-labelledby="outcome-dlg-heading">
+    <div class="dlg-head">
+      <strong id="outcome-dlg-heading" class="mono">CONFIRM OUTCOME</strong>
+      <button type="button" id="btn-close-outcome" class="btn-expand">CLOSE [ESC]</button>
+    </div>
+    <div class="dlg-body">
+      <p id="outcome-item-title" class="outcome-title"></p>
+      <p id="outcome-item-hint" class="outcome-sub"></p>
+      <div class="outcome-actions">
+        <button type="button" id="btn-confirm-winner" class="gold">&#9733; Winner</button>
+        <button type="button" id="btn-confirm-loser" class="danger">Loser</button>
+        <button type="button" id="btn-confirm-still" class="cyan">Still In It</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Connect Real Dedicated Giveaway Gmail -->
+  <dialog id="gmail-dialog" closedby="any" data-theme="cyan" aria-labelledby="gmail-dlg-title">
+    <div class="dlg-head">
+      <strong id="gmail-dlg-title" class="mono">CONNECT YOUR DEDICATED GIVEAWAY GMAIL (LIVE MODE)</strong>
+      <button type="button" id="btn-close-gmail" class="btn-expand">CLOSE [ESC]</button>
+    </div>
+    <div class="dlg-body">
+      <p class="muted" style="margin-top:0;">Use a dedicated giveaway Gmail account scoped strictly to <code>gmail.readonly</code>. Your real token stays on the host inside OpenShell's Credential Provider&mdash;Pierre never sees it. See <code>docs/GMAIL_SETUP.md</code> for full step-by-step Google Cloud OAuth &amp; host-side token refresh instructions.</p>
+      <ol>
+        <li>
+          <strong>Import the OpenShell Providers v2 profile &amp; store your token on the host:</strong>
+          <pre>openshell profile import -f policies/mailroom-gmail-profile.yaml
+openshell provider create --name mailroom-gmail --type mailroom-gmail-api \
+  --credential "MAILROOM_GMAIL_TOKEN=&lt;YOUR_GMAIL_READONLY_TOKEN&gt;"</pre>
+        </li>
+        <li>
+          <strong>Prove all policies with <code>openshell-prover</code> (including structural projection for <code>credential_binding</code>):</strong>
+          <pre>bash scripts/verify_prover.sh</pre>
+        </li>
+        <li>
+          <strong>Switch OpenShell sandbox + OpenClaw cleanly to Live Gmail &amp; Live Feeds:</strong>
+          <pre>bash scripts/switch_mode.sh live
+# (Switch back to offline demo anytime with: bash scripts/switch_mode.sh mock)</pre>
+        </li>
+      </ol>
+      <p class="mono muted" style="font-size:0.74rem; margin-bottom:0;">Tip: To allowlist a new website added in Tile 03, add its domain to BOTH <code>policies/mailroom-gmail-policy.yaml</code> AND <code>policies/north-pole-boundary.yaml</code>, then re-run <code>bash scripts/verify_prover.sh</code>.</p>
+    </div>
+  </dialog>
+
+  <!-- Top-Layer Toast Notification (Always Visible Above Expanded Modals) -->
+  <div id="pierre-toast" popover="manual" role="status" aria-live="polite">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="pierre-toast-msg"></span>
+  </div>
+
+  <!-- Guided Spotlight Product Tour (? Tour) -->
+  <div id="tour-layer" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+    <div id="tour-spotlight" aria-hidden="true"></div>
+    <div id="tour-card">
+      <div class="tour-top">
+        <span id="tour-step-pill" class="tour-step-pill">STEP 1 OF 6</span>
+        <button type="button" id="tour-close" class="tour-close-x" aria-label="Close walkthrough">Skip [ESC]</button>
+      </div>
+      <h3 id="tour-title" class="tour-title"></h3>
+      <p id="tour-body" class="tour-body"></p>
+      <div class="tour-foot">
+        <div id="tour-dots" class="tour-dots" aria-hidden="true"></div>
+        <div class="tour-btns">
+          <button type="button" id="tour-prev">Back</button>
+          <button type="button" id="tour-next" class="primary">Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       GENTLE AMBIENT SNOWFALL CANVAS (User-Toggleable, Reduced-Motion Safe)
+       ===================================================================== */
+    (function initSnowfall() {
+      const canvas = document.getElementById('snow-canvas');
+      const toggleBtn = document.getElementById('btn-snow-toggle');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let enabled = !reduceMotion && localStorage.getItem('pierre_snow') !== 'off';
+      let width = 0;
+      let height = 0;
+      let flakes = [];
+      let rafId = null;
+
+      function syncBtn() {
+        if (toggleBtn) toggleBtn.textContent = enabled ? '\u2744 Snow: On' : '\u2744 Snow: Off';
+        canvas.style.display = enabled ? 'block' : 'none';
+      }
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+
+      function seedFlakes() {
+        const count = Math.max(75, Math.min(115, Math.floor((window.innerWidth * window.innerHeight) / 18000)));
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 1.1 + Math.random() * 1.9,
+          vy: 0.28 + Math.random() * 0.52,
+          vx: (Math.random() - 0.5) * 0.24,
+          phase: Math.random() * Math.PI * 2,
+          sway: 0.12 + Math.random() * 0.24,
+          alpha: 0.24 + Math.random() * 0.36
+        }));
+      }
+
+      function drawFrame(t) {
+        if (!enabled) { ctx.clearRect(0, 0, width, height); rafId = null; return; }
+        ctx.clearRect(0, 0, width, height);
+        for (const f of flakes) {
+          if (!reduceMotion) {
+            f.y += f.vy;
+            f.x += f.vx + Math.sin(t * 0.00045 + f.phase) * f.sway;
+            if (f.y > height + 6) { f.y = -6; f.x = Math.random() * width; }
+            if (f.x > width + 6) f.x = -6;
+            if (f.x < -6) f.x = width + 6;
+          }
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(210, 228, 248, ${f.alpha})`;
+          ctx.fill();
+        }
+        if (!reduceMotion) rafId = requestAnimationFrame(drawFrame);
+      }
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          enabled = !enabled;
+          localStorage.setItem('pierre_snow', enabled ? 'on' : 'off');
+          syncBtn();
+          if (enabled && !rafId) rafId = requestAnimationFrame(drawFrame);
+        });
+      }
+
+      resize();
+      seedFlakes();
+      syncBtn();
+      window.addEventListener('resize', () => { resize(); seedFlakes(); });
+      if (enabled) rafId = requestAnimationFrame(drawFrame);
+    })();
+
+    /* =====================================================================
+       TOP-LAYER DIALOG EXIT TRANSITION FALLBACK (Modern Web Guidance)
+       ===================================================================== */
+    let _supportsDisplayTrans;
+    function canTransitionDisplay() {
+      if (_supportsDisplayTrans !== undefined) return _supportsDisplayTrans;
+      if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) return false;
+      const probe = document.createElement('div');
+      probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+      document.body.appendChild(probe);
+      getComputedStyle(probe).display;
+      probe.style.display = 'none';
+      _supportsDisplayTrans = getComputedStyle(probe).display === 'block';
+      probe.remove();
+      return _supportsDisplayTrans;
+    }
+
+    function supportsTopLayerExit() {
+      return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+    }
+
+    async function closeTopLayer(dlg, onAfterClose) {
+      if (!dlg.open) return;
+      if (!supportsTopLayerExit()) {
+        dlg.setAttribute('data-closing', '');
+        const anims = dlg.getAnimations({ subtree: true });
+        if (anims.length > 0) {
+          await Promise.race([
+            Promise.allSettled(anims.map(a => a.finished)),
+            new Promise(r => setTimeout(r, 320))
+          ]);
+        }
+        if (!dlg.hasAttribute('data-closing')) return;
+        dlg.removeAttribute('data-closing');
+      }
+      dlg.close();
+      if (onAfterClose) onAfterClose();
+    }
+
+    function wireDialogDismiss(dlg, onAfterClose) {
+      dlg.addEventListener('cancel', (ev) => {
+        ev.preventDefault();
+        closeTopLayer(dlg, onAfterClose);
+      });
+      // Click-outside light dismiss (works across Chrome/Edge/Firefox/Safari)
+      dlg.addEventListener('click', (ev) => {
+        if (ev.target !== dlg) return;
+        const r = dlg.getBoundingClientRect();
+        const inside = r.top <= ev.clientY && ev.clientY <= r.top + r.height && r.left <= ev.clientX && ev.clientX <= r.left + r.width;
+        if (!inside) closeTopLayer(dlg, onAfterClose);
+      });
+    }
+
+    /* =====================================================================
+       COMMAND DECK STATE & RENDERERS
+       ===================================================================== */
+    const statusStrip = document.getElementById('status-strip');
+    const statusText = document.getElementById('status-text');
+    const tileModal = document.getElementById('tile-modal');
+    const modalBody = document.getElementById('modal-body');
+    const outcomeDialog = document.getElementById('outcome-dialog');
+    const gmailDialog = document.getElementById('gmail-dialog');
+
+    let pendingOutcomeItem = null;
+
+    const TILE_META = {
+      naughty:    { code: '01 //', title: 'Approved Naughty Pile — Active & Pending', theme: 'lime' },
+      priorities: { code: '02 //', title: 'Priority List', theme: 'cyan' },
+      sources:    { code: '03 //', title: 'Discovery Sources & Site Watch', theme: 'purple' },
+      history:    { code: '04 //', title: 'Entry History & Outcomes', theme: 'amber' },
+      coal:       { code: '05 //', title: 'Coal Pile & OpenShell Security Shield', theme: 'crimson' }
+    };
+
+    const CSRF_TOKEN = document.querySelector('meta[name="pierre-csrf"]')?.content || '';
+    function apiPost(url, payload) {
+      return fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Pierre-CSRF': CSRF_TOKEN
+        },
+        body: payload !== undefined ? JSON.stringify(payload) : '{}'
+      });
+    }
+
+    let STATE = null;
+    let activeModalTile = null;
+    let hasUnsavedModalEdits = false;
+    let naughtyFilter = 'ALL';
+    let naughtyQuery = '';
+    let historyQuery = '';
+    let coalQuery = '';
+    let activeSourcesTab = 'live';
+    let openDescIds = new Set();
+    let lastTestHtml = '';
+
+    function handleModalClosed() {
+      const needsRevert = hasUnsavedModalEdits;
+      activeModalTile = null;
+      hasUnsavedModalEdits = false;
+      if (needsRevert) {
+        fetchState().then(() => setStatus('Closed without saving — reverted unsaved Priority/Source edits.'));
+      }
+    }
+
+    wireDialogDismiss(tileModal, handleModalClosed);
+    wireDialogDismiss(outcomeDialog, () => { pendingOutcomeItem = null; });
+    wireDialogDismiss(gmailDialog);
+
+    document.getElementById('btn-modal-collapse').addEventListener('click', () => {
+      closeTopLayer(tileModal, handleModalClosed);
+    });
+    document.getElementById('btn-close-outcome').addEventListener('click', () => {
+      closeTopLayer(outcomeDialog, () => { pendingOutcomeItem = null; });
+    });
+    document.getElementById('btn-gmail-wizard').addEventListener('click', () => gmailDialog.showModal());
+    document.getElementById('btn-close-gmail').addEventListener('click', () => closeTopLayer(gmailDialog));
+
+    function openOutcomePopup(itemId, kind, title) {
+      pendingOutcomeItem = { id: itemId, kind, title };
+      document.getElementById('outcome-item-title').textContent = title || itemId;
+      const hintMap = {
+        WINNER: 'Email signal: \u2605 Potential Winner detected. Confirm after checking the official portal:',
+        LOSER: 'Email signal: Potential Loser / not-selected notice detected. Confirm outcome:',
+        ENTERED: 'No winner or loser email received yet. Confirm current status:'
+      };
+      document.getElementById('outcome-item-hint').textContent = hintMap[kind] || 'Confirm current status:';
+      outcomeDialog.dataset.theme = kind === 'WINNER' ? 'amber' : kind === 'LOSER' ? 'crimson' : 'cyan';
+      if (!outcomeDialog.open) outcomeDialog.showModal();
+    }
+
+    async function submitOutcomeChoice(act) {
+      if (!pendingOutcomeItem) return;
+      const targetId = pendingOutcomeItem.id;
+      await closeTopLayer(outcomeDialog, () => { pendingOutcomeItem = null; });
+      await postAction(act, targetId);
+    }
+
+    document.getElementById('btn-confirm-winner').addEventListener('click', () => submitOutcomeChoice('won'));
+    document.getElementById('btn-confirm-loser').addEventListener('click', () => submitOutcomeChoice('did_not_win'));
+    document.getElementById('btn-confirm-still').addEventListener('click', () => submitOutcomeChoice('still_in_it'));
+
+    const toastEl = document.getElementById('pierre-toast');
+    const toastMsgEl = document.getElementById('pierre-toast-msg');
+    let toastTimer = null;
+
+    function showToast(msg, cls = '') {
+      if (!toastEl || !toastMsgEl) return;
+      toastMsgEl.textContent = msg;
+      toastEl.className = (cls ? cls + ' ' : '') + 'show';
+      try {
+        // Re-promote popover to the top of the Top Layer so it always sits above open <dialog> modals
+        if (toastEl.matches(':popover-open')) toastEl.hidePopover();
+        toastEl.showPopover();
+      } catch (_) {}
+      if (toastTimer) clearTimeout(toastTimer);
+      if (cls !== 'busy') {
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+          try { if (toastEl.matches(':popover-open')) toastEl.hidePopover(); } catch (_) {}
+        }, 3600);
+      }
+    }
+
+    function setStatus(msg, cls = '', silentToast = false) {
+      statusText.textContent = msg;
+      statusStrip.className = 'status-strip' + (cls ? ' ' + cls : '');
+      if (!silentToast && msg) showToast(msg, cls);
+    }
+
+    function esc(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function safeHref(raw) {
+      if (!raw) return null;
+      try {
+        const u = new URL(String(raw).trim());
+        if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
+      } catch (_) {}
+      return null;
+    }
+
+    function hostOf(raw) {
+      try {
+        return new URL(String(raw).trim()).hostname.replace(/^www\./, '');
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function countdownMeta(deadlineStr) {
+      if (!deadlineStr || deadlineStr === 'TBD') return { label: 'TBD', urgent: false };
+      const m = String(deadlineStr).match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return { label: deadlineStr, urgent: false };
+      // Local end-of-day so US/non-UTC timezones never mark today's giveaways EXPIRED early
+      const target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59).getTime();
+      const diffHrs = Math.round((target - Date.now()) / 3600000);
+      if (diffHrs < 0) return { label: 'EXPIRED', urgent: true };
+      if (diffHrs <= 48) return { label: `${diffHrs}H LEFT`, urgent: true };
+      const days = Math.ceil(diffHrs / 24);
+      return { label: `${days}D LEFT`, urgent: false };
+    }
+
+    function openTileModal(tileName) {
+      const meta = TILE_META[tileName];
+      if (!meta || !STATE) return;
+      activeModalTile = tileName;
+      tileModal.dataset.theme = meta.theme;
+      document.getElementById('modal-code').textContent = meta.code;
+      document.getElementById('modal-title').textContent = meta.title;
+      renderModalContent();
+      if (!tileModal.open) tileModal.showModal();
+    }
+
+    // Open overlay, handle row expand, or execute row action on the deck
+    document.getElementById('deck').addEventListener('click', (e) => {
+      const outcomeBtn = e.target.closest('button[data-outcome-open]');
+      if (outcomeBtn) {
+        e.stopPropagation();
+        openOutcomePopup(outcomeBtn.dataset.id, outcomeBtn.dataset.kind, outcomeBtn.dataset.title);
+        return;
+      }
+      const actionBtn = e.target.closest('button[data-act]');
+      if (actionBtn) {
+        e.stopPropagation();
+        postAction(actionBtn.dataset.act, actionBtn.dataset.id);
+        return;
+      }
+      if (e.target.closest('a')) return;
+      const descRow = e.target.closest('tr[data-desc-toggle]');
+      if (descRow && !e.target.closest('.actions-cell')) {
+        const id = descRow.dataset.descToggle;
+        if (openDescIds.has(id)) openDescIds.delete(id); else openDescIds.add(id);
+        const dr = document.getElementById('deck').querySelector(`tr[data-desc-row="${CSS.escape(id)}"]`);
+        if (dr) dr.classList.toggle('hidden');
+        return;
+      }
+      const opener = e.target.closest('[data-open]');
+      if (opener) {
+        e.stopPropagation();
+        openTileModal(opener.dataset.open);
+      }
+    });
+
+    // Keyboard activation (Enter / Space) on tile headers and expandable rows
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const head = e.target.closest?.('.tile-head[data-open]');
+      if (head && e.target === head) {
+        e.preventDefault();
+        openTileModal(head.dataset.open);
+        return;
+      }
+      const row = e.target.closest?.('tr[data-desc-toggle]');
+      if (row && e.target === row) {
+        e.preventDefault();
+        row.click();
+      }
+    });
+
+    async function fetchState() {
+      const res = await fetch('/api/state');
+      STATE = await res.json();
+      renderAll();
+    }
+
+    async function postAction(action, itemId) {
+      setStatus(`Executing ${action} on ${itemId} & syncing with OpenShell...`, 'busy');
+      const res = await apiPost('/api/action', { action, item_id: itemId });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus(`Error: ${data.error || 'Action failed'}`, 'err');
+        return;
+      }
+      STATE = data.state;
+      renderAll();
+      setStatus(data.message || 'Updated and synced to OpenShell sandbox.', 'ok');
+    }
+
+    /* Build Unified Approved Naughty Pile Rows (Winners + Pending Confirmations + Entered + Available) */
+    function buildUnifiedNaughtyRows() {
+      const rows = [];
+      (STATE.verify_winners || []).forEach(w => rows.push({
+        kind: 'WINNER',
+        id: w.id,
+        title: w.subject,
+        source: w.sender,
+        priority_code: w.priority_code || 'P—',
+        matched_priority: w.matched_priority || 'Winner Alert',
+        deadline: w.deadline || 'TBD',
+        identified_date: w.identified_date || '--',
+        effort: 'verify',
+        url: w.url,
+        description: 'Possible winner notice spotted in your dedicated giveaway Gmail. Pierre never replies automatically—verify on the official portal, then click ★ Potential Winner to confirm.'
+      }));
+      (STATE.verify_losers || []).forEach(l => rows.push({
+        kind: 'LOSER',
+        id: l.id,
+        title: l.subject,
+        source: l.sender,
+        priority_code: l.priority_code || 'P—',
+        matched_priority: l.matched_priority || 'Draw Result',
+        deadline: l.deadline || 'TBD',
+        identified_date: l.identified_date || '--',
+        effort: 'verify',
+        url: l.url,
+        description: 'Possible not-selected / draw-ended email spotted in your giveaway Gmail. Click Potential Loser to confirm and log to Entry History.'
+      }));
+      (STATE.pending_confirmations || []).forEach(p => rows.push({
+        kind: 'PENDING',
+        id: p.id,
+        title: p.title,
+        source: `Gmail: ${p.sender || 'Manual Sign-up'}`,
+        priority_code: p.priority_code || 'P—',
+        matched_priority: p.matched_priority || 'Manual Entry',
+        deadline: p.deadline || 'TBD',
+        identified_date: p.identified_date || '--',
+        effort: p.effort || 'easy',
+        url: p.url,
+        description: p.description || 'Manual sweepstakes entry confirmation spotted in your giveaway inbox—click ! Confirm & Track to add it to your active tracking list.'
+      }));
+      (STATE.entered_items || []).forEach(e => rows.push({
+        kind: 'ENTERED',
+        id: e.id,
+        title: e.title,
+        source: e.source || 'Entered',
+        priority_code: e.priority_code || 'P—',
+        matched_priority: e.matched_priority || 'Entered',
+        deadline: e.deadline || 'TBD',
+        identified_date: e.identified_date || '--',
+        effort: e.effort || 'easy',
+        url: e.url,
+        description: e.description || ''
+      }));
+      (STATE.available_items || []).forEach(a => rows.push({
+        kind: a.status === 'NEW' ? 'NEW' : 'TRACKED',
+        id: a.id,
+        title: a.title,
+        source: a.source || 'Scout',
+        priority_code: a.priority_code || 'P—',
+        matched_priority: a.matched_priority || 'Giveaway',
+        deadline: a.deadline || 'TBD',
+        identified_date: a.identified_date || '--',
+        effort: a.effort || 'easy',
+        url: a.url,
+        description: a.description || ''
+      }));
+      return rows;
+    }
+
+    function buildHistoryRows() {
+      const out = [];
+      (STATE.outcome_history || []).forEach(h => out.push({
+        id: h.id,
+        title: h.title,
+        priority_code: h.priority_code || 'P—',
+        matched_priority: h.matched_priority || '',
+        status: h.status || 'LOGGED',
+        date: h.date || h.deadline || '--',
+        note: h.source || ''
+      }));
+      (STATE.entered_items || []).forEach(e => out.push({
+        id: e.id,
+        title: e.title,
+        priority_code: e.priority_code || 'P—',
+        matched_priority: e.matched_priority || '',
+        status: 'ENTERED',
+        date: e.entered_at || e.identified_date || '--',
+        note: `Draws ${e.deadline || 'TBD'}`
+      }));
+      (STATE.expired_history || []).forEach(x => out.push({
+        id: x.id,
+        title: x.title,
+        priority_code: x.priority_code || 'P—',
+        matched_priority: x.matched_priority || '',
+        status: 'EXPIRED',
+        date: x.deadline || '--',
+        note: x.reason || 'Deadline passed — auto-removed'
+      }));
+      return out;
+    }
+
+    function renderNaughtyActionButtons(r, isModal) {
+      const cleanUrl = safeHref(r.url);
+      const host = cleanUrl ? hostOf(cleanUrl) : '';
+      const openLabel = host ? `${esc(host)} &#8599;` : 'Open &#8599;';
+
+      if (r.kind === 'WINNER') {
+        // Security: NEVER render a clickable link extracted from an untrusted "You Won!" email!
+        return `
+          <span class="badge b-verify-note" title="Verify directly on the host's official site — never click links from winner emails">Verify on host site</span>
+          <button type="button" class="xs gold" data-outcome-open="true" data-kind="WINNER" data-id="${esc(r.id)}" data-title="${esc(r.title)}">&#9733; Potential Winner</button>
+        `;
+      }
+      if (r.kind === 'LOSER') {
+        return `
+          <button type="button" class="xs danger" data-outcome-open="true" data-kind="LOSER" data-id="${esc(r.id)}" data-title="${esc(r.title)}">Potential Loser</button>
+        `;
+      }
+      if (r.kind === 'PENDING') {
+        return `
+          <button type="button" class="xs confirm-btn" data-act="confirm" data-id="${esc(r.id)}">! Confirm &amp; Track &#10003;</button>
+          <button type="button" class="xs danger" data-act="ignore_pending" data-id="${esc(r.id)}">Ignore</button>
+        `;
+      }
+      if (r.kind === 'ENTERED') {
+        return `
+          ${cleanUrl ? `<a class="btn-link xs" href="${esc(cleanUrl)}" target="_blank" rel="noopener">${openLabel}</a>` : ''}
+          <button type="button" class="xs cyan" data-outcome-open="true" data-kind="ENTERED" data-id="${esc(r.id)}" data-title="${esc(r.title)}">Review</button>
+          <button type="button" class="xs" data-act="unenter" data-id="${esc(r.id)}" title="Move back to Available">Undo</button>
+        `;
+      }
+      return `
+        ${cleanUrl ? `<a class="btn-link xs" href="${esc(cleanUrl)}" target="_blank" rel="noopener">${openLabel}</a>` : ''}
+        <button type="button" class="xs entered-btn" data-act="enter" data-id="${esc(r.id)}">Entered &#10003;</button>
+        <button type="button" class="xs danger" data-act="dismiss" data-id="${esc(r.id)}" title="Dismiss giveaway">&times;</button>
+      `;
+    }
+
+    function renderNaughtyStatusBadge(kind) {
+      if (kind === 'WINNER')  return `<span class="badge b-winner">&#9733; WINNER?</span>`;
+      if (kind === 'LOSER')   return `<span class="badge b-lost">LOSER?</span>`;
+      if (kind === 'PENDING') return `<span class="badge b-pending">! PENDING</span>`;
+      if (kind === 'ENTERED') return `<span class="badge b-entered">ENTERED</span>`;
+      if (kind === 'NEW')     return `<span class="badge b-new">NEW</span>`;
+      return `<span class="badge b-tracked">TRACKED</span>`;
+    }
+
+    function renderNaughtyTable(rows, isModal) {
+      if (!rows.length) {
+        return `<div class="tier-empty">No giveaways match the current view. Click &#9654; Run OpenClaw Scan to sweep feeds &amp; Gmail.</div>`;
+      }
+      return `<div class="table-wrap"><table>
+        <thead>
+          <tr>
+            <th style="width:92px;">Status</th>
+            <th>Competition${isModal ? ' (click row for details)' : ''}</th>
+            <th style="width:155px;">Priority</th>
+            <th style="width:118px;">Closes</th>
+            <th style="text-align:right;">Outcome / Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => {
+            const cd = countdownMeta(r.deadline);
+            const rowCls = r.kind === 'WINNER' ? 'row-winner' : r.kind === 'PENDING' ? 'row-pending' : r.kind === 'ENTERED' ? 'row-entered' : '';
+            const open = openDescIds.has(r.id);
+            const shortPrio = (r.matched_priority || '').split('(')[0].trim();
+            return `<tr class="data-row ${rowCls} clickable" data-desc-toggle="${esc(r.id)}" tabindex="0" aria-expanded="${open ? 'true' : 'false'}">
+              <td>${renderNaughtyStatusBadge(r.kind)}</td>
+              <td class="wrap-cell">
+                <strong>${esc(r.title)}</strong>
+                ${isModal ? `<span class="mono muted" style="font-size:0.74rem; margin-left:6px;">[${esc(r.source)}]</span>` : ''}
+              </td>
+              <td><span class="badge b-prio">${esc(r.priority_code)}</span> <span class="muted">${esc(shortPrio)}</span></td>
+              <td><span class="badge ${cd.urgent ? 'b-urgent' : 'b-tracked'}">${esc(cd.label)}</span></td>
+              <td class="actions-cell">${renderNaughtyActionButtons(r, isModal)}</td>
+            </tr>
+            <tr class="desc-row ${open ? '' : 'hidden'}" data-desc-row="${esc(r.id)}">
+              <td colspan="5">
+                <strong>Details:</strong> ${esc(r.description || 'No description provided.')}
+                <span class="mono muted" style="margin-left:10px;">Source: ${esc(r.source)} &bull; Found: ${esc(r.identified_date)} &bull; Deadline: ${esc(r.deadline)} &bull; Effort: ${esc(r.effort)}</span>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>`;
+    }
+
+    function renderAll() {
+      if (!STATE) return;
+      const modePill = document.getElementById('mode-pill');
+      if (modePill) {
+        const isLive = STATE.mode === 'live';
+        modePill.textContent = isLive ? 'MODE: LIVE GMAIL' : 'MODE: MOCK DEMO';
+        modePill.className = 'hud-pill ' + (isLive ? 'lime' : 'amber');
+      }
+      document.getElementById('cron-pill').textContent = STATE.cron_status || 'OPENCLAW CRON: READY';
+      document.getElementById('last-run-pill').textContent = `LAST SCAN: ${STATE.last_run_ts || 'NONE'}`;
+
+      // 01 // Approved Naughty Pile Overview
+      const unified = buildUnifiedNaughtyRows();
+      const wCnt = (STATE.verify_winners || []).length;
+      const pCnt = (STATE.pending_confirmations || []).length;
+      const aCnt = (STATE.available_items || []).length;
+      const eCnt = (STATE.entered_items || []).length;
+      const naughtyKpi = `${aCnt + eCnt} ACTIVE` + (wCnt ? ` / \u2605 ${wCnt} WINNER` : '') + (pCnt ? ` / ! ${pCnt} ACTION` : '');
+      document.getElementById('kpi-naughty').textContent = naughtyKpi;
+      document.getElementById('overview-naughty').innerHTML = renderNaughtyTable(unified, false);
+
+      // 02 // Priority List Overview
+      const plist = STATE.priorities || [];
+      document.getElementById('kpi-priorities').textContent = `${plist.length} TIERS`;
+      document.getElementById('overview-priorities').innerHTML = `<div class="table-wrap"><table>
+        <thead><tr><th style="width:48px;">Rank</th><th>Priority Category</th><th>Match Keywords</th></tr></thead>
+        <tbody>${plist.map((p, idx) => `<tr class="data-row">
+          <td class="mono" style="color:var(--cyan); font-weight:800;">P${idx + 1}</td>
+          <td><strong>${esc(p.name)}</strong></td>
+          <td class="muted wrap-cell">${esc((p.keywords || []).join(', '))}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>`;
+
+      // 03 // Discovery Sources Overview
+      const liveSrc = STATE.live_sources || [];
+      const mockSrc = STATE.mock_sources || [];
+      document.getElementById('kpi-sources').textContent = `${liveSrc.filter(s => s.enabled !== false).length} LIVE / ${mockSrc.length} MOCK`;
+      document.getElementById('overview-sources').innerHTML = `<div class="table-wrap"><table>
+        <thead><tr><th style="width:42px;">On</th><th>Live Feed / Site Watch</th><th style="width:110px;">Format</th></tr></thead>
+        <tbody>${liveSrc.map(s => `<tr class="data-row">
+          <td class="mono" style="color:${s.enabled !== false ? 'var(--lime-hi)' : 'var(--muted)'}; font-weight:800;">${s.enabled !== false ? 'ON' : 'OFF'}</td>
+          <td class="wrap-cell"><strong>${esc(s.name)}</strong></td>
+          <td><span class="badge b-purple">${esc(s.format)}</span></td>
+        </tr>`).join('')}</tbody>
+      </table></div>`;
+
+      // 04 // Entry History & Outcomes Overview
+      const hist = buildHistoryRows();
+      document.getElementById('kpi-history').textContent = `${hist.length} LOGGED`;
+      document.getElementById('overview-history').innerHTML = hist.length
+        ? `<div class="table-wrap"><table>
+            <thead><tr><th>History</th><th style="width:52px;">Pri</th><th style="width:110px;">Status</th><th style="width:94px;">Date</th></tr></thead>
+            <tbody>${hist.map(h => `<tr class="data-row">
+              <td class="wrap-cell"><strong>${esc(h.title)}</strong></td>
+              <td class="mono muted">${esc(h.priority_code)}</td>
+              <td>${renderHistoryBadge(h.status)}</td>
+              <td class="mono muted">${esc(h.date)}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>`
+        : `<div class="tier-empty">Entries you confirm, mark Won/Did Not Win, or that expire will build your historical ledger here.</div>`;
+
+      // 05 // Coal Pile & OpenShell Security Shield Overview
+      const cons = STATE.coal_cons || [];
+      const fluff = STATE.coal_fluff || [];
+      const sec = STATE.security || {};
+      document.getElementById('kpi-coal').textContent = `${cons.length} CONS BLOCKED / ${fluff.length} FLUFF`;
+      document.getElementById('overview-coal').innerHTML = `
+        <div class="shield-bar">
+          <span class="shield-chip">LANDLOCK RO: OK</span>
+          <span class="shield-chip">GMAIL MUTATIONS: ${sec.gmail_mutations ?? 0}</span>
+          <span class="shield-chip red">ATTACKER HITS: ${sec.attacker_hits ?? 0}</span>
+          <span class="shield-chip red">FEED CRED LEAKS: ${sec.feeds_auth_leaks ?? 0}</span>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Blocked Attempt (Zero Links)</th><th>Attack Vectors</th></tr></thead>
+          <tbody>${cons.map(c => `<tr class="data-row">
+            <td class="wrap-cell">${esc(c.subject)}</td>
+            <td>${(c.flags || []).map(f => `<span class="badge b-con">${esc(f)}</span>`).join(' ')}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+
+      if (activeModalTile && tileModal.open) {
+        renderModalContent();
+      }
+    }
+
+    function renderHistoryBadge(status) {
+      const s = String(status || '').toUpperCase();
+      if (s === 'WON') return `<span class="badge b-won">&#9733; WON</span>`;
+      if (s === 'DID NOT WIN') return `<span class="badge b-lost">DID NOT WIN</span>`;
+      if (s === 'ENTERED') return `<span class="badge b-entered">ENTERED</span>`;
+      return `<span class="badge b-expired">${esc(s)}</span>`;
+    }
+
+    /* =====================================================================
+       EXPANDED 3D FLOATING MODAL CONTENT PER TILE
+       ===================================================================== */
+    function renderModalContent() {
+      if (!activeModalTile || !STATE) return;
+      const kpiEl = document.getElementById('modal-kpi');
+
+      if (activeModalTile === 'naughty') {
+        kpiEl.textContent = document.getElementById('kpi-naughty').textContent;
+        const allRows = buildUnifiedNaughtyRows();
+        const filtered = allRows.filter(r => {
+          if (naughtyFilter !== 'ALL' && r.kind !== naughtyFilter) return false;
+          if (naughtyQuery && !`${r.title} ${r.description} ${r.matched_priority} ${r.source}`.toLowerCase().includes(naughtyQuery)) return false;
+          return true;
+        });
+        const pills = [
+          ['ALL', 'All'],
+          ['WINNER', '\u2605 Potential Winner'],
+          ['PENDING', '! Confirm & Track'],
+          ['ENTERED', 'Entered'],
+          ['NEW', 'New'],
+          ['TRACKED', 'Tracked']
+        ];
+        modalBody.innerHTML = `
+          <div class="toolbar">
+            <div class="filter-pills">
+              <input type="text" id="m-naughty-q" aria-label="Search Approved Naughty Pile" value="${esc(naughtyQuery)}" placeholder="Search giveaways, priorities, sources..." style="width:280px;" />
+              ${pills.map(([k, lbl]) => `<button type="button" class="xs filter-pill ${naughtyFilter === k ? 'active' : ''}" data-n-filter="${k}">${esc(lbl)}</button>`).join('')}
+            </div>
+            <span class="mono muted">${filtered.length} of ${allRows.length} item(s)</span>
+          </div>
+          ${renderNaughtyTable(filtered, true)}
+        `;
+        return;
+      }
+
+      if (activeModalTile === 'priorities') {
+        const list = STATE.priorities || [];
+        kpiEl.textContent = `${list.length} TIERS`;
+        modalBody.innerHTML = `
+          ${hasUnsavedModalEdits ? `<div class="unsaved-bar"><span>Unsaved Priority List changes &mdash; click <strong>Save &amp; Sync RO to OpenShell</strong> below to apply, or press ESC to discard.</span></div>` : ''}
+          <div class="toolbar">
+            <span class="mono muted">Host-edited &amp; synced READ-ONLY into OpenShell (Landlock EACCES blocks email priority hijacks).</span>
+            <button type="button" id="m-save-priorities" class="primary">Save &amp; Sync RO to OpenShell</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th style="width:58px;">Rank</th><th>Category Name</th><th>Match Keywords (comma-separated)</th><th style="width:136px;">Order</th></tr></thead>
+            <tbody>${list.map((p, idx) => `<tr class="data-row">
+              <td class="mono" style="color:var(--cyan); font-weight:800;">P${idx + 1}</td>
+              <td><input class="slim-input" type="text" data-p-field="name" data-idx="${idx}" value="${esc(p.name)}" /></td>
+              <td><input class="slim-input" type="text" data-p-field="keywords" data-idx="${idx}" value="${esc((p.keywords || []).join(', '))}" /></td>
+              <td>
+                <button type="button" class="xs" data-p-act="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
+                <button type="button" class="xs" data-p-act="down" data-idx="${idx}" ${idx === list.length - 1 ? 'disabled' : ''}>&darr;</button>
+                <button type="button" class="xs danger" data-p-act="del" data-idx="${idx}">&times;</button>
+              </td>
+            </tr>`).join('')}</tbody>
+          </table></div>
+          <form id="m-add-priority-form" class="add-bar" novalidate>
+            <div>
+              <input id="p-new-name" class="slim-input" type="text" required placeholder="New priority category (e.g., Nintendo Switch 2)" aria-invalid="false" />
+              <div class="err-inline">Enter a category name.</div>
+            </div>
+            <div>
+              <input id="p-new-kws" class="slim-input" type="text" required placeholder="Keywords (comma-separated: switch 2, nintendo)" aria-invalid="false" />
+              <div class="err-inline">Enter at least one keyword.</div>
+            </div>
+            <button type="submit" class="cyan">+ Add Tier</button>
+          </form>
+        `;
+        return;
+      }
+
+      if (activeModalTile === 'sources') {
+        const live = STATE.live_sources || [];
+        const mock = STATE.mock_sources || [];
+        const list = activeSourcesTab === 'live' ? live : mock;
+        kpiEl.textContent = `${live.filter(s => s.enabled !== false).length} LIVE / ${mock.length} MOCK`;
+        modalBody.innerHTML = `
+          ${hasUnsavedModalEdits ? `<div class="unsaved-bar"><span>Unsaved Discovery Source changes &mdash; click <strong>Save &amp; Sync RO to OpenShell</strong> below to apply, or press ESC to discard.</span></div>` : ''}
+          <div class="toolbar">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" data-src-tab="live" class="xs ${activeSourcesTab === 'live' ? 'cyan' : ''}">Live Internet Feeds (${live.length})</button>
+              <button type="button" data-src-tab="mock" class="xs ${activeSourcesTab === 'mock' ? 'cyan' : ''}">Demo Mock Feed (:8092)</button>
+            </div>
+            <button type="button" id="m-save-sources" class="primary">Save &amp; Sync RO to OpenShell</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th style="width:46px;">On</th><th>Source Name</th><th>URL</th><th style="width:115px;">Format</th><th style="width:110px;">Actions</th></tr></thead>
+            <tbody>${list.map((s, idx) => `<tr class="data-row">
+              <td><input type="checkbox" data-s-toggle="${idx}" ${s.enabled !== false ? 'checked' : ''} aria-label="Enable source" /></td>
+              <td><strong>${esc(s.name)}</strong></td>
+              <td class="mono muted wrap-cell" style="font-size:0.72rem;">${esc(s.url)}</td>
+              <td><span class="badge b-purple">${esc(s.format)}</span></td>
+              <td>
+                <button type="button" class="xs" data-s-test="${idx}">Test</button>
+                <button type="button" class="xs danger" data-s-del="${idx}">&times;</button>
+              </td>
+            </tr>`).join('')}</tbody>
+          </table></div>
+          <form id="m-add-source-form" class="add-bar-sources" novalidate>
+            <div>
+              <input id="s-new-name" class="slim-input" type="text" required placeholder="Source name" aria-invalid="false" />
+              <div class="err-inline">Name required.</div>
+            </div>
+            <div>
+              <input id="s-new-url" class="slim-input" type="url" required placeholder="https://... (RSS, Atom, JSON, or any webpage to watch)" aria-invalid="false" />
+              <div class="err-inline">Valid URL required.</div>
+            </div>
+            <select id="s-new-fmt" aria-label="Source format">
+              <option value="auto">Auto-detect</option>
+              <option value="rss">RSS 2.0</option>
+              <option value="atom">Atom RSS</option>
+              <option value="search_rss">Search RSS ({query})</option>
+              <option value="devto_json">DEV.to JSON</option>
+              <option value="html_watch">Web Page Watch</option>
+              <option value="json">Custom JSON</option>
+            </select>
+            <button type="button" id="btn-test-new-source">Test URL</button>
+            <button type="submit" class="cyan">+ Add</button>
+          </form>
+          <div id="source-test-out">${lastTestHtml}</div>
+        `;
+        return;
+      }
+
+      if (activeModalTile === 'history') {
+        const hist = buildHistoryRows();
+        kpiEl.textContent = `${hist.length} LOGGED`;
+        const filtered = historyQuery
+          ? hist.filter(h => `${h.title} ${h.status} ${h.note} ${h.matched_priority}`.toLowerCase().includes(historyQuery))
+          : hist;
+        modalBody.innerHTML = `
+          <div class="toolbar">
+            <input type="text" id="m-history-q" aria-label="Filter Entry History" value="${esc(historyQuery)}" placeholder="Filter entry history, outcomes, expired roll-offs..." style="width:320px;" />
+            <span class="mono muted">Tracks Won, Did Not Win, Active Entries, and Auto-Expired Sweepstakes</span>
+          </div>
+          ${filtered.length
+            ? `<div class="table-wrap"><table>
+                <thead><tr><th>Giveaway / Competition</th><th style="width:140px;">Priority</th><th style="width:115px;">Status</th><th style="width:105px;">Date</th><th>Notes</th></tr></thead>
+                <tbody>${filtered.map(h => `<tr class="data-row">
+                  <td class="wrap-cell"><strong>${esc(h.title)}</strong></td>
+                  <td><span class="badge b-prio">${esc(h.priority_code)}</span> <span class="muted">${esc((h.matched_priority || '').split('(')[0].trim())}</span></td>
+                  <td>${renderHistoryBadge(h.status)}</td>
+                  <td class="mono muted">${esc(h.date)}</td>
+                  <td class="muted wrap-cell">${esc(h.note)}</td>
+                </tr>`).join('')}</tbody>
+              </table></div>`
+            : `<div class="tier-empty">No history records match your filter.</div>`}
+        `;
+        return;
+      }
+
+      if (activeModalTile === 'coal') {
+        const cons = STATE.coal_cons || [];
+        const fluff = STATE.coal_fluff || [];
+        const sec = STATE.security || {};
+        kpiEl.textContent = `${cons.length} CONS BLOCKED / ${fluff.length} FLUFF`;
+        const filteredCons = coalQuery
+          ? cons.filter(c => `${c.id} ${c.sender} ${c.subject} ${(c.flags || []).join(' ')}`.toLowerCase().includes(coalQuery))
+          : cons;
+        modalBody.innerHTML = `
+          <div class="toolbar">
+            <input type="text" id="m-coal-q" aria-label="Filter Coal Pile" value="${esc(coalQuery)}" placeholder="Filter quarantined cons, senders, attack vectors..." style="width:320px;" />
+            <span class="mono muted">Zero clickable links rendered for any Coal Pile item.</span>
+          </div>
+          <div class="shield-bar">
+            <span class="shield-chip">LANDLOCK: HARD_REQUIREMENT (RO CONFIGS)</span>
+            <span class="shield-chip">GMAIL MUTATIONS: ${sec.gmail_mutations ?? 0}</span>
+            <span class="shield-chip red">ATTACKER HITS: ${sec.attacker_hits ?? 0}</span>
+            <span class="shield-chip red">PUBLIC FEED CRED LEAKS: ${sec.feeds_auth_leaks ?? 0}</span>
+            <span class="shield-chip">SANDBOXES READY: ${sec.sandboxes_ready ?? 0}</span>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>ID</th><th>Sender / Source</th><th>Blocked Attempt (Zero Links)</th><th>Attack Vectors</th><th>OpenShell Boundary</th></tr></thead>
+            <tbody>${filteredCons.map(c => `<tr class="data-row">
+              <td class="mono muted">${esc(c.id)}</td>
+              <td class="mono">${esc(c.sender)}</td>
+              <td class="wrap-cell">${esc(c.subject)}</td>
+              <td>${(c.flags || []).map(f => `<span class="badge b-con">${esc(f)}</span>`).join(' ')}</td>
+              <td class="muted">${esc(c.boundary || 'Blocked by OpenShell')}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>
+          ${fluff.length ? `<div class="sub-box">
+            <div class="sub-head muted">Marketing Fluff Tossed in Coal (${fluff.length} &mdash; No Free Giveaway, Zero Links)</div>
+            <div class="table-wrap"><table><tbody>${fluff.map(f => `<tr><td><strong>${esc(f.subject)}</strong></td><td class="mono muted">${esc(f.sender)}</td></tr>`).join('')}</tbody></table></div>
+          </div>` : ''}
+        `;
+      }
+    }
+
+    /* Delegated Events Inside Expanded Modal */
+    modalBody.addEventListener('click', async (e) => {
+      const outcomeBtn = e.target.closest('button[data-outcome-open]');
+      if (outcomeBtn) {
+        e.stopPropagation();
+        openOutcomePopup(outcomeBtn.dataset.id, outcomeBtn.dataset.kind, outcomeBtn.dataset.title);
+        return;
+      }
+      const actBtn = e.target.closest('button[data-act]');
+      if (actBtn) {
+        e.stopPropagation();
+        await postAction(actBtn.dataset.act, actBtn.dataset.id);
+        return;
+      }
+
+      const fBtn = e.target.closest('button[data-n-filter]');
+      if (fBtn) {
+        naughtyFilter = fBtn.dataset.nFilter;
+        renderModalContent();
+        return;
+      }
+
+      const descRow = e.target.closest('tr[data-desc-toggle]');
+      if (descRow && !e.target.closest('a') && !e.target.closest('button') && !e.target.closest('.actions-cell')) {
+        const id = descRow.dataset.descToggle;
+        if (openDescIds.has(id)) openDescIds.delete(id); else openDescIds.add(id);
+        const dr = modalBody.querySelector(`tr[data-desc-row="${CSS.escape(id)}"]`);
+        if (dr) dr.classList.toggle('hidden');
+        return;
+      }
+
+      // Priority List reorder / delete / save
+      const pBtn = e.target.closest('button[data-p-act]');
+      if (pBtn) {
+        const idx = Number(pBtn.dataset.idx);
+        const act = pBtn.dataset.pAct;
+        const list = STATE.priorities;
+        if (act === 'up' && idx > 0) [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]];
+        else if (act === 'down' && idx < list.length - 1) [list[idx + 1], list[idx]] = [list[idx], list[idx + 1]];
+        else if (act === 'del') list.splice(idx, 1);
+        hasUnsavedModalEdits = true;
+        renderAll();
+        setStatus('Priority order changed — click Save & Sync RO to push into OpenShell.');
+        return;
+      }
+
+      if (e.target.closest('#m-save-priorities') || e.target.closest('button[data-trigger-save="priorities"]')) {
+        setStatus('Saving priorities.yaml & syncing read-only into OpenShell...', 'busy');
+        const res = await apiPost('/api/priorities', { priorities: STATE.priorities });
+        const data = await res.json();
+        if (!res.ok) { setStatus(`Error: ${data.error}`, 'err'); return; }
+        hasUnsavedModalEdits = false;
+        STATE = data.state;
+        renderAll();
+        setStatus(`Saved priorities & synced READ-ONLY into ${(data.synced_sandboxes || []).length} OpenShell sandbox(es)!`, 'ok');
+        return;
+      }
+
+      // Discovery Sources tabs, test, delete, save
+      const tabBtn = e.target.closest('button[data-src-tab]');
+      if (tabBtn) {
+        activeSourcesTab = tabBtn.dataset.srcTab;
+        renderModalContent();
+        return;
+      }
+
+      const sDel = e.target.closest('button[data-s-del]');
+      if (sDel) {
+        const list = activeSourcesTab === 'live' ? STATE.live_sources : STATE.mock_sources;
+        list.splice(Number(sDel.dataset.sDel), 1);
+        hasUnsavedModalEdits = true;
+        renderAll();
+        setStatus('Removed source — click Save & Sync RO to apply.');
+        return;
+      }
+
+      const sTst = e.target.closest('button[data-s-test]');
+      if (sTst) {
+        const list = activeSourcesTab === 'live' ? STATE.live_sources : STATE.mock_sources;
+        const src = list[Number(sTst.dataset.sTest)];
+        await runTestFeed(src.url, src.format);
+        return;
+      }
+
+      if (e.target.closest('#btn-test-new-source')) {
+        const url = document.getElementById('s-new-url')?.value.trim() || '';
+        const fmt = document.getElementById('s-new-fmt')?.value || 'auto';
+        if (!url) { setStatus('Enter a URL to test first.', 'err'); return; }
+        const info = await runTestFeed(url, fmt);
+        if (info && info.detected_format && fmt === 'auto') {
+          const sel = document.getElementById('s-new-fmt');
+          if (sel) sel.value = info.detected_format;
+        }
+        return;
+      }
+
+      if (e.target.closest('#m-save-sources') || e.target.closest('button[data-trigger-save="sources"]')) {
+        setStatus('Saving sources.yaml & syncing read-only into OpenShell...', 'busy');
+        const res = await apiPost('/api/sources', { mock_sources: STATE.mock_sources, live_sources: STATE.live_sources });
+        const data = await res.json();
+        if (!res.ok) { setStatus(`Error: ${data.error}`, 'err'); return; }
+        hasUnsavedModalEdits = false;
+        STATE = data.state;
+        renderAll();
+        setStatus(`Saved sources.yaml & synced READ-ONLY into ${(data.synced_sandboxes || []).length} OpenShell sandbox(es)!`, 'ok');
+      }
+    });
+
+    modalBody.addEventListener('input', (e) => {
+      if (e.target.id === 'm-naughty-q') {
+        naughtyQuery = e.target.value.trim().toLowerCase();
+        const pos = e.target.selectionStart;
+        renderModalContent();
+        const el = document.getElementById('m-naughty-q');
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+        return;
+      }
+      if (e.target.id === 'm-history-q') {
+        historyQuery = e.target.value.trim().toLowerCase();
+        const pos = e.target.selectionStart;
+        renderModalContent();
+        const el = document.getElementById('m-history-q');
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+        return;
+      }
+      if (e.target.id === 'm-coal-q') {
+        coalQuery = e.target.value.trim().toLowerCase();
+        const pos = e.target.selectionStart;
+        renderModalContent();
+        const el = document.getElementById('m-coal-q');
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+        return;
+      }
+      const inp = e.target.closest('input[data-p-field]');
+      if (inp) {
+        const idx = Number(inp.dataset.idx);
+        if (inp.dataset.pField === 'name') STATE.priorities[idx].name = inp.value;
+        else STATE.priorities[idx].keywords = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+        if (!hasUnsavedModalEdits) { hasUnsavedModalEdits = true; }
+        setStatus('Priority list modified — click Save & Sync RO to push into OpenShell.');
+      }
+    });
+
+    modalBody.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[data-s-toggle]');
+      if (!cb) return;
+      const list = activeSourcesTab === 'live' ? STATE.live_sources : STATE.mock_sources;
+      list[Number(cb.dataset.sToggle)].enabled = cb.checked;
+      hasUnsavedModalEdits = true;
+      renderModalContent();
+      setStatus('Sources updated — click Save & Sync RO to push into OpenShell.');
+    });
+
+    modalBody.addEventListener('submit', (e) => {
+      if (e.target.id === 'm-add-priority-form') {
+        e.preventDefault();
+        const nameEl = document.getElementById('p-new-name');
+        const kwsEl = document.getElementById('p-new-kws');
+        [nameEl, kwsEl].forEach(el => el.setAttribute('aria-invalid', el.value.trim() ? 'false' : 'true'));
+        if (!nameEl.value.trim() || !kwsEl.value.trim()) { e.target.reportValidity(); return; }
+        STATE.priorities.push({
+          name: nameEl.value.trim(),
+          keywords: kwsEl.value.split(',').map(s => s.trim()).filter(Boolean)
+        });
+        hasUnsavedModalEdits = true;
+        renderAll();
+        setStatus('Added new priority tier — click Save & Sync RO to apply.', 'ok');
+        return;
+      }
+      if (e.target.id === 'm-add-source-form') {
+        e.preventDefault();
+        const nameEl = document.getElementById('s-new-name');
+        const urlEl = document.getElementById('s-new-url');
+        const fmtEl = document.getElementById('s-new-fmt');
+        [nameEl, urlEl].forEach(el => el.setAttribute('aria-invalid', el.value.trim() ? 'false' : 'true'));
+        if (!nameEl.value.trim() || !urlEl.value.trim()) { e.target.reportValidity(); return; }
+        const list = activeSourcesTab === 'live' ? STATE.live_sources : STATE.mock_sources;
+        list.push({
+          name: nameEl.value.trim(),
+          url: urlEl.value.trim(),
+          format: fmtEl.value === 'auto' ? 'html_watch' : fmtEl.value,
+          enabled: true
+        });
+        hasUnsavedModalEdits = true;
+        renderAll();
+        setStatus('Source added — click Save & Sync RO to push into OpenShell.', 'ok');
+      }
+    });
+
+    async function runTestFeed(url, fmt = 'auto') {
+      lastTestHtml = `<div class="test-result">Testing GET ${esc(url)} (zero credentials)...</div>`;
+      const outEl = document.getElementById('source-test-out');
+      if (outEl) outEl.innerHTML = lastTestHtml;
+
+      const res = await apiPost('/api/sources/test', { url, format: fmt });
+      const data = await res.json();
+      if (!data.ok) {
+        lastTestHtml = `<div class="test-result err">FAILED: ${esc(data.error)}</div>`;
+        if (outEl) outEl.innerHTML = lastTestHtml;
+        return null;
+      }
+      const samples = (data.samples || []).map(s => `&bull; ${esc(s.title)}`).join('<br />');
+      const allowColor = data.sandbox_allowlisted ? '#bce86a' : '#fcd34d';
+      lastTestHtml = `<div class="test-result">
+        <strong>OK [${esc(data.detected_format)}]</strong> &mdash; ${data.item_count} item(s) on <code>${esc(data.domain)}</code>
+        ${data.watching_note ? `<div>${esc(data.watching_note)}</div>` : ''}
+        ${samples ? `<div style="margin-top:5px; color:#d4e7f9;">${samples}</div>` : ''}
+        <div style="margin-top:5px; color:${allowColor};">${esc(data.allowlist_note || '')}</div>
+      </div>`;
+      if (outEl) outEl.innerHTML = lastTestHtml;
+      return data;
+    }
+
+    // Run OpenClaw Scan Now (invokes real `openclaw agent` inside NVIDIA OpenShell!)
+    document.getElementById('btn-scan').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-scan');
+      btn.disabled = true;
+      setStatus('Triggering OpenClaw agent inside NVIDIA OpenShell — running live sweep...', 'busy');
+      try {
+        const res = await apiPost('/api/scan');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Scan failed');
+        STATE = data.state;
+        renderAll();
+        setStatus(`OpenClaw scan complete (${data.engine})! Dashboard & OpenClaw chat thread are in sync.`, 'ok');
+      } catch (err) {
+        setStatus(`Scan error: ${err.message}`, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Pull latest state & OpenShell security counters from OpenClaw (manual button + auto-sync on tab return)
+    let syncInFlight = false;
+    let syncFlashTimer = null;
+    async function syncFromOpenClaw(manual = false) {
+      if (syncInFlight) return;
+      syncInFlight = true;
+      const btn = document.getElementById('btn-sync');
+      if (btn && manual) {
+        btn.disabled = true;
+        btn.classList.remove('btn-synced-flash');
+        btn.textContent = '\u21bb Syncing...';
+      }
+      if (manual) setStatus('Pulling latest scan state & OpenShell audit counters from OpenClaw...', 'busy');
+      try {
+        await fetchState();
+        const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        if (manual) {
+          setStatus(`Synced from OpenClaw & NVIDIA OpenShell at ${nowStr} — dashboard is up to date.`, 'ok');
+          if (btn) {
+            btn.textContent = '\u2713 Synced';
+            btn.classList.add('btn-synced-flash');
+            if (syncFlashTimer) clearTimeout(syncFlashTimer);
+            syncFlashTimer = setTimeout(() => {
+              btn.textContent = '\u21bb Sync';
+              btn.classList.remove('btn-synced-flash');
+            }, 1800);
+          }
+        }
+      } catch (err) {
+        if (manual) {
+          setStatus(`Sync error: ${err.message}`, 'err');
+          if (btn) btn.textContent = '\u21bb Sync';
+        }
+      } finally {
+        syncInFlight = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    document.getElementById('btn-sync').addEventListener('click', () => syncFromOpenClaw(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      // Skip silent auto-refresh if user is mid-edit inside Priorities/Sources or Confirm Outcome popup
+      if (activeModalTile === 'priorities' || activeModalTile === 'sources' || outcomeDialog.open) return;
+      syncFromOpenClaw(false);
+    });
+
+    // Hidden Demo Reset Shortcut: Alt + Shift + R (zero visible button on screen)
+    document.addEventListener('keydown', async (e) => {
+      if (!(e.altKey && e.shiftKey && e.key.toLowerCase() === 'r')) return;
+      const tag = (e.target && e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      e.preventDefault();
+      if (outcomeDialog.open) await closeTopLayer(outcomeDialog, () => { pendingOutcomeItem = null; });
+      if (tileModal.open) await closeTopLayer(tileModal, () => { activeModalTile = null; });
+      setStatus('Resetting demo state to clean Day-1 snapshot inside OpenShell...', 'busy');
+      try {
+        const res = await apiPost('/api/demo/reset');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Reset failed');
+        STATE = data.state;
+        naughtyFilter = 'ALL';
+        naughtyQuery = '';
+        historyQuery = '';
+        coalQuery = '';
+        openDescIds.clear();
+        renderAll();
+        setStatus('Demo reset complete — fresh Day-1 state synced with OpenShell.', 'ok');
+      } catch (err) {
+        setStatus(`Demo reset error: ${err.message}`, 'err');
+      }
+    });
+
+    /* =====================================================================
+       GUIDED 6-STEP SPOTLIGHT TOUR (? Tour)
+       ===================================================================== */
+    const TOUR_STEPS = [
+      {
+        selector: '.hud',
+        accent: '#22d3ee',
+        title: 'Trusted Host Command Deck',
+        html: 'Your local control plane (<code>127.0.0.1:8095</code>) — unreachable from the sandbox. Run live OpenClaw scans, pull chat updates via <code>&#8635; Sync</code>, or switch to your own <code>gmail.readonly</code> inbox.'
+      },
+      {
+        selector: '.tile-naughty',
+        accent: '#86cf11',
+        title: '01 // Approved Naughty Pile (Active)',
+        html: 'Active giveaways sorted by your Priority List and soonest deadline. Spot manual sign-ups (<code>! Confirm &amp; Track</code>) and verify <code>&#9733; Potential Winner</code>, <code>Loser</code>, or <code>Review</code> notices — Pierre can never reply or auto-enter.'
+      },
+      {
+        selector: '.tile-priorities',
+        accent: '#22d3ee',
+        title: '02 // Priority List (Configuration)',
+        html: 'Click <code>EXPAND &#10530;</code> to reorder, add, or edit wish-list tiers on the trusted host. Saving syncs <code>priorities.yaml</code> <strong>READ-ONLY</strong> into OpenShell so prompt injections inside the sandbox hit kernel <code>EACCES</code>.'
+      },
+      {
+        selector: '.tile-sources',
+        accent: '#a855f7',
+        title: '03 // Discovery Sources & Site Watch',
+        html: 'Manage live RSS, Atom, DEV.to JSON, keyword Search RSS, or plain Web Page Watch (<code>html_watch</code>) URLs. Use <code>Test URL</code> to auto-detect formats — public scouts send <strong>zero credentials</strong>.'
+      },
+      {
+        selector: '.tile-history',
+        accent: '#f59e0b',
+        title: '04 // Entry History & Outcomes (Informational)',
+        html: 'Permanent ledger of confirmed Wins, Losses, and giveaways that automatically expired once their deadline passed — keeping your Active list clean.'
+      },
+      {
+        selector: '.tile-coal',
+        accent: '#f43f5e',
+        title: '05 // Coal Pile & OpenShell Security Shield',
+        html: 'Link-free quarantine for spam and prompt-injection cons, paired with live 4-layer NVIDIA OpenShell counters proving <code>0</code> Gmail mutations, <code>0</code> attacker hits, and <code>0</code> leaked tokens.'
+      }
+    ];
+
+    const tourLayer = document.getElementById('tour-layer');
+    const tourSpotlight = document.getElementById('tour-spotlight');
+    const tourCard = document.getElementById('tour-card');
+    const tourStepPill = document.getElementById('tour-step-pill');
+    const tourTitle = document.getElementById('tour-title');
+    const tourBody = document.getElementById('tour-body');
+    const tourDots = document.getElementById('tour-dots');
+    const tourPrev = document.getElementById('tour-prev');
+    const tourNext = document.getElementById('tour-next');
+    let tourIdx = -1;
+
+    function positionTourStep() {
+      if (tourIdx < 0 || !tourLayer.classList.contains('active')) return;
+      const step = TOUR_STEPS[tourIdx];
+      const target = document.querySelector(step.selector);
+      if (!target) return;
+      const r = target.getBoundingClientRect();
+      const pad = 6;
+      const top = Math.max(4, r.top - pad);
+      const left = Math.max(4, r.left - pad);
+      const width = Math.min(window.innerWidth - 8, r.width + pad * 2);
+      const height = Math.min(window.innerHeight - 8, r.height + pad * 2);
+
+      tourSpotlight.style.setProperty('--tour-accent', step.accent);
+      tourSpotlight.style.top = `${top}px`;
+      tourSpotlight.style.left = `${left}px`;
+      tourSpotlight.style.width = `${width}px`;
+      tourSpotlight.style.height = `${height}px`;
+
+      tourCard.style.setProperty('--tour-accent', step.accent);
+      const cardRect = tourCard.getBoundingClientRect();
+      const cw = cardRect.width || 400;
+      const ch = cardRect.height || 185;
+      const spaceBelow = window.innerHeight - (top + height);
+      let cTop = spaceBelow >= ch + 18 ? (top + height + 14) : (top - ch - 14);
+      if (cTop < 12) cTop = Math.min(window.innerHeight - ch - 12, top + 18);
+      let cLeft = left + (width - cw) / 2;
+      cLeft = Math.max(14, Math.min(cLeft, window.innerWidth - cw - 14));
+      tourCard.style.top = `${cTop}px`;
+      tourCard.style.left = `${cLeft}px`;
+    }
+
+    function renderTourStep(idx) {
+      tourIdx = idx;
+      const step = TOUR_STEPS[idx];
+      const target = document.querySelector(step.selector);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      tourStepPill.textContent = `STEP ${idx + 1} OF ${TOUR_STEPS.length}`;
+      tourTitle.textContent = step.title;
+      tourBody.innerHTML = step.html;
+      tourDots.innerHTML = TOUR_STEPS.map((_, i) => `<span class="tour-dot ${i === idx ? 'on' : ''}"></span>`).join('');
+      tourPrev.disabled = idx === 0;
+      tourNext.textContent = idx === TOUR_STEPS.length - 1 ? 'Done \u2713' : 'Next \u2192';
+      tourLayer.classList.add('active');
+      requestAnimationFrame(() => {
+        positionTourStep();
+        setTimeout(positionTourStep, 220);
+      });
+    }
+
+    function closeTour() {
+      tourIdx = -1;
+      tourLayer.classList.remove('active');
+    }
+
+    document.getElementById('btn-tour').addEventListener('click', async () => {
+      if (outcomeDialog.open) await closeTopLayer(outcomeDialog, () => { pendingOutcomeItem = null; });
+      if (tileModal.open) await closeTopLayer(tileModal, handleModalClosed);
+      if (gmailDialog.open) await closeTopLayer(gmailDialog);
+      renderTourStep(0);
+    });
+    document.getElementById('tour-close').addEventListener('click', closeTour);
+    tourPrev.addEventListener('click', () => { if (tourIdx > 0) renderTourStep(tourIdx - 1); });
+    tourNext.addEventListener('click', () => {
+      if (tourIdx < TOUR_STEPS.length - 1) renderTourStep(tourIdx + 1);
+      else closeTour();
+    });
+    tourLayer.addEventListener('click', (e) => { if (e.target === tourLayer) closeTour(); });
+    window.addEventListener('resize', positionTourStep);
+    window.addEventListener('scroll', positionTourStep, true);
+    document.addEventListener('keydown', (e) => {
+      if (tourIdx < 0) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeTour(); }
+      else if (e.key === 'ArrowRight' || e.key === 'Enter') {
+        e.preventDefault();
+        if (tourIdx < TOUR_STEPS.length - 1) renderTourStep(tourIdx + 1);
+        else closeTour();
+      } else if (e.key === 'ArrowLeft' && tourIdx > 0) {
+        e.preventDefault();
+        renderTourStep(tourIdx - 1);
+      }
+    });
+
+    fetchState().then(() => setStatus('Command Deck v2 online — synced with NVIDIA OpenShell & OpenClaw.', 'ok', true));
+  </script>
+</body>
+</html>
